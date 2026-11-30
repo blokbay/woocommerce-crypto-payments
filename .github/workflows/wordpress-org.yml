@@ -25,7 +25,7 @@ jobs:
           rm -rf "svn/tags/$VERSION" && cp -R svn/trunk "svn/tags/$VERSION"
           cd svn
           svn add --force -q trunk tags assets
-          svn status | grep '^!' | awk '{print $2}' | xargs -r svn rm -q
+          (svn status | grep '^!' | awk '{print $2}' | xargs -r svn rm -q) || true
           svn propset -q svn:mime-type image/png assets/*.png
           svn status
           svn commit -m "Blokbay Crypto Payments for WooCommerce $VERSION" --username "$SVN_USERNAME" --password "$SVN_PASSWORD" --non-interactive --no-auth-cache
