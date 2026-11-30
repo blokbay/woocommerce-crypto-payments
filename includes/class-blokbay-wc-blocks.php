@@ -61,9 +61,14 @@ final class Blokbay_WC_Blocks extends AbstractPaymentMethodType {
 	 * @return array
 	 */
 	public function get_payment_method_data() {
+		$gateways    = function_exists( 'WC' ) && WC()->payment_gateways() ? WC()->payment_gateways()->payment_gateways() : array();
+		$description = isset( $this->settings['description'] ) ? (string) $this->settings['description'] : '';
+		if ( isset( $gateways['blokbay'] ) && $gateways['blokbay']->is_demo() ) {
+			$description = $gateways['blokbay']->description;
+		}
 		return array(
 			'title'       => isset( $this->settings['title'] ) ? wp_strip_all_tags( (string) $this->settings['title'] ) : __( 'Pay with crypto', 'blokbay-crypto-gateway' ),
-			'description' => isset( $this->settings['description'] ) ? wp_strip_all_tags( (string) $this->settings['description'] ) : '',
+			'description' => wp_strip_all_tags( $description ),
 			'supports'    => array( 'products' ),
 		);
 	}

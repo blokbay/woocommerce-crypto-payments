@@ -21,11 +21,13 @@ jobs:
           svn checkout -q "https://plugins.svn.wordpress.org/$SLUG" svn
           mkdir -p svn/trunk svn/assets svn/tags
           rsync -a --delete --exclude .git --exclude .github --exclude .wordpress-org --exclude networks.json --exclude svn ./ svn/trunk/
+          # .wordpress-org/ holds the directory assets: icons, banners, screenshots and blueprints/blueprint.json (Live Preview)
           rsync -a --delete .wordpress-org/ svn/assets/
           rm -rf "svn/tags/$VERSION" && cp -R svn/trunk "svn/tags/$VERSION"
           cd svn
           svn add --force -q trunk tags assets
           (svn status | grep '^!' | awk '{print $2}' | xargs -r svn rm -q) || true
           svn propset -q svn:mime-type image/png assets/*.png
+          if [ -d assets/blueprints ]; then svn propset -q svn:mime-type application/json assets/blueprints/*.json; fi
           svn status
           svn commit -m "Blokbay Crypto Payments for WooCommerce $VERSION" --username "$SVN_USERNAME" --password "$SVN_PASSWORD" --non-interactive --no-auth-cache

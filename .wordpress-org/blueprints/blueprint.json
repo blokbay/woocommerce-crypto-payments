@@ -1,0 +1,67 @@
+{
+	"$schema": "https://playground.wordpress.net/blueprint-schema.json",
+	"meta": {
+		"title": "Blokbay Crypto Payment Gateway for WooCommerce: demo store",
+		"description": "WooCommerce with the Blokbay crypto payment method in demo mode (no account, no real payment), a sample product and the payment settings.",
+		"author": "blokbay",
+		"categories": [ "WooCommerce", "Payments" ]
+	},
+	"landingPage": "/wp-admin/admin.php?page=wc-settings&tab=checkout&section=blokbay",
+	"preferredVersions": {
+		"php": "8.2",
+		"wp": "latest"
+	},
+	"features": {
+		"networking": true
+	},
+	"login": true,
+	"steps": [
+		{
+			"step": "installPlugin",
+			"pluginData": {
+				"resource": "wordpress.org/plugins",
+				"slug": "woocommerce"
+			},
+			"options": {
+				"activate": true
+			}
+		},
+		{
+			"step": "installPlugin",
+			"pluginData": {
+				"resource": "wordpress.org/plugins",
+				"slug": "blokbay-crypto-gateway"
+			},
+			"options": {
+				"activate": true
+			}
+		},
+		{
+			"step": "setSiteOptions",
+			"options": {
+				"blogname": "Demo store",
+				"woocommerce_currency": "USD",
+				"woocommerce_default_country": "US:NY",
+				"woocommerce_onboarding_profile": {
+					"skipped": true
+				},
+				"woocommerce_coming_soon": "no",
+				"woocommerce_task_list_hidden": "yes",
+				"blokbay_wc_demo": "yes",
+				"woocommerce_blokbay_settings": {
+					"enabled": "yes",
+					"title": "Pay with crypto",
+					"description": "Pay in crypto: USDT, USDC, ETH, BTC or SOL, from your wallet or an exchange",
+					"secret_key": "",
+					"public_key": "",
+					"webhook_secret": "",
+					"base_url": "https://blokbay.com"
+				}
+			}
+		},
+		{
+			"step": "runPHP",
+			"code": "<?php require_once '/wordpress/wp-load.php'; delete_transient( '_wc_activation_redirect' ); if ( function_exists( 'wc_get_products' ) && ! wc_get_products( array( 'limit' => 1, 'return' => 'ids' ) ) ) { $p = new WC_Product_Simple(); $p->set_name( 'Leather weekender bag' ); $p->set_regular_price( '249.00' ); $p->set_description( 'Sample product of the demo store. Add it to the cart and choose Pay with crypto at checkout.' ); $p->set_status( 'publish' ); $p->save(); }"
+		}
+	]
+}

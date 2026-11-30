@@ -16,6 +16,17 @@ class Blokbay_WC_Gateway extends WC_Payment_Gateway {
 	const META_ID = '_blokbay_payment_id';
 
 	/**
+	 * Option set only by the WordPress Playground preview (Live Preview on WordPress.org): without keys the method can be
+	 * tried at checkout and no payment is requested.
+	 */
+	const DEMO_OPTION = 'blokbay_wc_demo';
+
+	/**
+	 * Option that counts the payments completed through Blokbay (used only for the review invitation).
+	 */
+	const PAID_COUNT_OPTION = 'blokbay_wc_paid_count';
+
+	/**
 	 * Sets up the gateway, its settings and its hooks.
 	 */
 	public function __construct() {
@@ -30,6 +41,9 @@ class Blokbay_WC_Gateway extends WC_Payment_Gateway {
 		$this->title       = $this->get_option( 'title', __( 'Pay with crypto', 'blokbay-crypto-gateway' ) );
 		$this->description = $this->get_option( 'description', __( 'Pay in crypto: USDT, USDC, ETH, BTC or SOL, from your wallet or an exchange', 'blokbay-crypto-gateway' ) );
 		$this->enabled     = $this->get_option( 'enabled', 'no' );
+		if ( $this->is_demo() ) {
+			$this->description = __( 'Demo preview: no real payment is requested. Connect your Blokbay account to accept crypto payments.', 'blokbay-crypto-gateway' );
+		}
 		add_action( 'woocommerce_update_options_payment_gateways_' . $this->id, array( $this, 'process_admin_options' ) );
 		add_action( 'woocommerce_api_blokbay', array( $this, 'webhook' ) );
 		add_action( 'woocommerce_thankyou_' . $this->id, array( $this, 'thankyou_check' ) );
@@ -158,7 +172,16 @@ class Blokbay_WC_Gateway extends WC_Payment_Gateway {
 	 * @return bool
 	 */
 	public function is_available() {
-		return 'yes' === $this->enabled && $this->get_option( 'secret_key' ) && Blokbay_API::supported( get_woocommerce_currency() ) && parent::is_available();
+		return 'yes' === $this->enabled && ( $this->get_option( 'secret_key' ) || $this->is_demo() ) && Blokbay_API::supported( get_woocommerce_currency() ) && parent::is_available();
+	}
+
+	/**
+	 * Demo preview: only when the preview option is set and no secret key has been saved. A store with keys is never in demo.
+	 *
+	 * @return bool
+	 */
+	public function is_demo() {
+		return 'yes' === get_option( self::DEMO_OPTION ) && '' === (string) $this->get_option( 'secret_key' );
 	}
 
 	/**
@@ -169,6 +192,13 @@ class Blokbay_WC_Gateway extends WC_Payment_Gateway {
 		if ( ! Blokbay_API::supported( $currency ) ) {
 			/* translators: 1: store currency, 2: list of accepted currencies. */
 			echo '<div class="notice notice-warning inline" id="blokbay-currency-warning"><p>' . esc_html( sprintf( __( 'Blokbay accepts prices in %2$s. This store works in %1$s, so the crypto payment method stays hidden at checkout.', 'blokbay-crypto-gateway' ), $currency, implode( ', ', array_keys( Blokbay_API::CURRENCIES ) ) ) ) . '</p></div>';
+		}
+		if ( '' === (string) $this->get_option( 'secret_key' ) ) {
+			$first = $this->is_demo()
+				? __( 'Demo preview: this store is not connected to Blokbay, so the checkout shows the crypto method but no real payment is requested.', 'blokbay-crypto-gateway' )
+				: __( 'Connect your Blokbay account: until the secret key is saved, the crypto payment method stays hidden at checkout.', 'blokbay-crypto-gateway' );
+			$steps = __( 'Create a free account, add your wallet addresses in "Payments on your site", then paste the secret key, the public key and the webhook signing secret below.', 'blokbay-crypto-gateway' );
+			echo '<div class="notice notice-info inline" id="blokbay-connect"><p><strong>' . esc_html( $first ) . '</strong></p><p>' . esc_html( $steps ) . '</p><p><a class="button button-primary" href="' . esc_url( 'https://blokbay.com/dashboard/gateway' ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Connect your Blokbay account', 'blokbay-crypto-gateway' ) . '</a></p></div>';
 		}
 		parent::admin_options();
 	}
@@ -193,6 +223,9 @@ class Blokbay_WC_Gateway extends WC_Payment_Gateway {
 		if ( ! $order || ! Blokbay_API::supported( $order->get_currency() ) ) {
 			wc_add_notice( __( 'Crypto payments are not available for orders in this currency.', 'blokbay-crypto-gateway' ), 'error' );
 			return array( 'result' => 'failure' );
+		}
+		if ( $this->is_demo() ) {
+			return $this->demo_payment( $order );
 		}
 		$currency = strtoupper( $order->get_currency() );
 		$fields   = array(
@@ -230,6 +263,23 @@ class Blokbay_WC_Gateway extends WC_Payment_Gateway {
 		return array(
 			'result'   => 'success',
 			'redirect' => $pay_url,
+		);
+	}
+
+	/**
+	 * Demo preview: the order is put on hold with a note and the customer sees the order received page. Nothing is sent anywhere.
+	 *
+	 * @param WC_Order $order Order.
+	 * @return array
+	 */
+	private function demo_payment( $order ) {
+		$order->update_status( 'on-hold', __( 'Blokbay demo preview: no payment was requested. In a connected store the customer pays on the Blokbay payment page.', 'blokbay-crypto-gateway' ) );
+		if ( function_exists( 'WC' ) && WC()->cart ) {
+			WC()->cart->empty_cart();
+		}
+		return array(
+			'result'   => 'success',
+			'redirect' => $this->get_return_url( $order ),
 		);
 	}
 
@@ -384,6 +434,7 @@ class Blokbay_WC_Gateway extends WC_Payment_Gateway {
 			/* translators: 1: coin (USDT, USDC, ETH, BTC, SOL), 2: network, 3: transaction hash. */
 			$order->add_order_note( sprintf( __( 'Blokbay: paid in %1$s on %2$s. Transaction %3$s', 'blokbay-crypto-gateway' ), isset( $p['coin'] ) ? $p['coin'] : '', isset( $p['network'] ) ? $p['network'] : '', $tx ) );
 			$order->payment_complete( $tx );
+			update_option( self::PAID_COUNT_OPTION, (int) get_option( self::PAID_COUNT_OPTION, 0 ) + 1, false );
 			return array( 200, 'paid' );
 		}
 		if ( 'expired' === $status && $order->has_status( 'pending' ) ) {
@@ -449,6 +500,10 @@ class Blokbay_WC_Gateway extends WC_Payment_Gateway {
 	 */
 	public function thankyou_check( $order_id ) {
 		$order = wc_get_order( $order_id );
+		if ( $order && $this->is_demo() ) {
+			echo '<p class="woocommerce-info" id="blokbay-demo-thankyou">' . esc_html__( 'Demo preview: no payment was requested. In a store connected to Blokbay the customer now pays in crypto (USDT, USDC, ETH, BTC or SOL) on the Blokbay payment page, and the order is marked as paid when the payment arrives in the store wallet.', 'blokbay-crypto-gateway' ) . '</p>';
+			return;
+		}
 		if ( ! $order || $order->is_paid() ) {
 			return;
 		}

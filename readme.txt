@@ -1,17 +1,21 @@
-=== Blokbay Crypto Payments for WooCommerce ===
+=== Blokbay Crypto Payment Gateway for WooCommerce – USDT, USDC, Bitcoin ===
 Contributors: blokbay
-Tags: crypto payments, bitcoin, usdt, usdc, woocommerce
+Tags: crypto payments, usdt, usdc, bitcoin, stablecoin
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 7.4
 Requires Plugins: woocommerce
-Stable tag: 1.2.0
+Stable tag: 1.2.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Accept crypto payments in WooCommerce: USDT, USDC, ETH, BTC and SOL, paid straight to your own wallet. 1% per payment, no monthly fee.
+Accept crypto payments in WooCommerce: USDT, USDC, ETH, Bitcoin and SOL, paid straight to your own wallet. Non-custodial, 1% per payment.
 
 == Description ==
+
+Blokbay is a non-custodial crypto payment gateway for WooCommerce. Accept stablecoins (USDT and USDC), Ethereum (ETH), Bitcoin (BTC) and Solana (SOL), and receive every payment directly in your own wallet: no balance to withdraw, no monthly fee.
+
+Try it first: the "Live Preview" button on this page opens a demo store with the plugin installed, no account needed.
 
 Blokbay adds a "Pay with crypto" method to your WooCommerce checkout. Your customer pays on a Blokbay payment page with your store name and logo, then returns to your store. On that page the customer chooses the coin and the network (and can change them before paying), then pays from a connected wallet, or by address and QR code from any wallet or exchange. A confirmation page opens as soon as the payment arrives. The order is marked as paid when the signed confirmation (webhook) arrives.
 
@@ -116,6 +120,22 @@ The payment page stays open for 24 hours. Once the customer picks a coin, the pa
 
 Yes. The plugin supports the classic checkout, the Cart and Checkout blocks and High-Performance Order Storage.
 
+= Is Blokbay a non-custodial crypto payment gateway? =
+
+Yes. Blokbay never receives your share of a payment: it goes from the buyer to your wallet, and you keep full control of your keys and funds. Blokbay only withholds its 1% fee.
+
+= Can I accept USDT and USDC stablecoins? =
+
+Yes. USDT (Tether) and USDC are accepted on Ethereum, BNB Smart Chain, Arbitrum, Polygon and Solana, and USDC also on Base. Stablecoins keep the value of the order in US dollars, so the amount you receive does not move with the crypto market.
+
+= Can I accept Bitcoin? =
+
+Yes, for orders from the equivalent of 100 USD. The buyer pays by address and QR code from any Bitcoin wallet or exchange.
+
+= Can I try the plugin before opening an account? =
+
+Yes. Use the "Live Preview" button on this page: it opens a temporary demo store with WooCommerce and this plugin. Without keys the plugin runs as a demo: the checkout shows "Pay with crypto" and no real payment is requested. In your own store, the method appears at checkout once you paste your Blokbay keys.
+
 = Is there a test mode? =
 
 There is no test mode with fake money, so that a test can never mark real orders as paid. A real payment of 1 USD with USDC on Polygon or Base costs a few cents of network fee.
@@ -132,6 +152,13 @@ Use the support forum of this plugin or write to mail@blokbay.com.
 4. Keys and webhook in the Blokbay dashboard.
 
 == Changelog ==
+
+= 1.2.1 =
+* Live Preview on WordPress.org: without keys, in the preview only, the checkout shows the method as a demo and no payment is requested.
+* Settings page: a clear "Connect your Blokbay account" notice while no secret key is saved.
+* A single invitation to leave a review, shown only to administrators after the first 3 payments completed with Blokbay and 7 days after activation. It can be dismissed for good.
+* Italian translation.
+* Updated plugin name, short description and FAQ.
 
 = 1.2.0 =
 * Updated texts: USDT, USDC, ETH, BTC and SOL, all the networks of the payment page, payment from a connected wallet or by address and QR code from any wallet or exchange.
@@ -152,6 +179,9 @@ Use the support forum of this plugin or write to mail@blokbay.com.
 * First release: classic checkout and checkout block, HPOS, signed webhooks, status check on the order received page.
 
 == Upgrade Notice ==
+
+= 1.2.1 =
+Clearer setup notice, Live Preview support and Italian translation. Your saved settings and how payments work are not changed.
 
 = 1.2.0 =
 Text update only (coins, networks and ways to pay). Your saved settings are not changed.

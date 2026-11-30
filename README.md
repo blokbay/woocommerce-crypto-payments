@@ -4,6 +4,7 @@ Payment method for WooCommerce (WordPress). License GPL-2.0-or-later.
 
 **Recommended: install it from the official WordPress.org plugin directory:** https://wordpress.org/plugins/blokbay-crypto-gateway/
 In WordPress go to Plugins > Add New Plugin, search for **Blokbay**, click **Install Now** and then **Activate**. Updates then arrive from WordPress.org like any other plugin.
+Want to try it first? The **Live Preview** button on the WordPress.org page opens a temporary demo store (WordPress Playground) with WooCommerce and this plugin in demo mode: no account and no real payment.
 
 ## Install
 1. WordPress: Plugins > Add New Plugin, search for **Blokbay** > Install Now > Activate (WordPress.org directory). Alternative: download `blokbay-woocommerce.zip` from https://blokbay.com/crypto-payment-gateway/woocommerce and upload it in Plugins > Add New Plugin > Upload Plugin > Activate.

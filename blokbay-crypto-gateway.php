@@ -1,9 +1,9 @@
 <?php
 /**
- * Plugin Name:          Blokbay Crypto Payments for WooCommerce
+ * Plugin Name:          Blokbay Crypto Payment Gateway for WooCommerce – USDT, USDC, Bitcoin
  * Plugin URI:           https://blokbay.com/crypto-payment-gateway
- * Description:          Accept USDT, USDC, ETH, BTC and SOL. Funds go from the buyer directly to your wallet. 1% per payment, no monthly fee.
- * Version:              1.2.0
+ * Description:          Non-custodial crypto payment gateway: accept USDT, USDC, ETH, Bitcoin and SOL. Funds go from the buyer directly to your wallet. 1% per payment, no monthly fee.
+ * Version:              1.2.1
  * Requires at least:    6.6
  * Requires PHP:         7.4
  * Requires Plugins:     woocommerce
@@ -21,7 +21,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'BLOKBAY_WC_VERSION', '1.2.0' );
+define( 'BLOKBAY_WC_VERSION', '1.2.1' );
 define( 'BLOKBAY_WC_FILE', __FILE__ );
 
 /**
@@ -36,6 +36,22 @@ function blokbay_wc_declare_compatibility() {
 add_action( 'before_woocommerce_init', 'blokbay_wc_declare_compatibility' );
 
 /**
+ * Remembers when the plugin was first activated (used only to delay the review invitation).
+ */
+function blokbay_wc_activate() {
+	add_option( 'blokbay_wc_activated', time(), '', false );
+}
+register_activation_hook( __FILE__, 'blokbay_wc_activate' );
+
+/**
+ * Loads the translations shipped in /languages (the language packs of WordPress.org take precedence when they exist).
+ */
+function blokbay_wc_load_textdomain() {
+	load_plugin_textdomain( 'blokbay-crypto-gateway', false, dirname( plugin_basename( __FILE__ ) ) . '/languages' ); // phpcs:ignore PluginCheck.CodeAnalysis.DiscouragedFunctions.load_plugin_textdomainFound -- bundled Italian translation until the language pack exists.
+}
+add_action( 'init', 'blokbay_wc_load_textdomain' );
+
+/**
  * Loads the gateway once WooCommerce is available.
  */
 function blokbay_wc_init() {
@@ -45,6 +61,10 @@ function blokbay_wc_init() {
 	require_once __DIR__ . '/includes/class-blokbay-api.php';
 	require_once __DIR__ . '/includes/class-blokbay-wc-gateway.php';
 	add_filter( 'woocommerce_payment_gateways', 'blokbay_wc_add_gateway' );
+	if ( is_admin() ) {
+		require_once __DIR__ . '/includes/class-blokbay-wc-admin.php';
+		Blokbay_WC_Admin::init();
+	}
 }
 add_action( 'plugins_loaded', 'blokbay_wc_init' );
 
