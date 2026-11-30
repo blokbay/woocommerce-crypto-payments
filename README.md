@@ -2,8 +2,11 @@
 
 Payment method for WooCommerce (WordPress). License GPL-2.0-or-later.
 
+**Recommended: install it from the official WordPress.org plugin directory:** https://wordpress.org/plugins/blokbay-crypto-gateway/
+In WordPress go to Plugins > Add New Plugin, search for **Blokbay**, click **Install Now** and then **Activate**. Updates then arrive from WordPress.org like any other plugin.
+
 ## Install
-1. WordPress: Plugins > Add New > Upload plugin > `blokbay-woocommerce.zip` > Activate.
+1. WordPress: Plugins > Add New Plugin, search for **Blokbay** > Install Now > Activate (WordPress.org directory). Alternative: download `blokbay-woocommerce.zip` from https://blokbay.com/crypto-payment-gateway/woocommerce and upload it in Plugins > Add New Plugin > Upload Plugin > Activate.
 2. Blokbay dashboard > **Payments on your site**: create the **secret key** (shown once), copy the **public key** and the **webhook signing secret**.
 3. WooCommerce > Settings > Payments > **Crypto (Blokbay)**: paste secret key, public key, webhook signing secret; enable.
 4. Back in Blokbay set the webhook URL to `https://your-store/?wc-api=blokbay` (shown in the plugin settings) and press **Send a test event**.
