@@ -3,7 +3,7 @@
  * Plugin Name:          Blokbay Crypto Payment Gateway for WooCommerce – USDT, USDC, Bitcoin
  * Plugin URI:           https://blokbay.com/crypto-payment-gateway
  * Description:          Non-custodial crypto payment gateway: accept USDT, USDC, ETH, Bitcoin and SOL. Funds go from the buyer directly to your wallet. 1% per payment, no monthly fee.
- * Version:              1.2.1
+ * Version:              1.2.2
  * Requires at least:    6.6
  * Requires PHP:         7.4
  * Requires Plugins:     woocommerce
@@ -21,7 +21,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'BLOKBAY_WC_VERSION', '1.2.1' );
+define( 'BLOKBAY_WC_VERSION', '1.2.2' );
 define( 'BLOKBAY_WC_FILE', __FILE__ );
 
 /**

@@ -2,7 +2,7 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Blokbay Crypto Payment Gateway for WooCommerce – USDT, USDC, Bitcoin 1.2.1\n"
+"Project-Id-Version: Blokbay Crypto Payment Gateway for WooCommerce – USDT, USDC, Bitcoin 1.2.2\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/blokbay-crypto-gateway\n"
 "Last-Translator: Blokbay <mail@blokbay.com>\n"
 "Language-Team: Italiano\n"
