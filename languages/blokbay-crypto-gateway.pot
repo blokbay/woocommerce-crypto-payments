@@ -2,7 +2,7 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Blokbay Crypto Payment Gateway for WooCommerce – USDT, USDC, Bitcoin 1.3.0\n"
+"Project-Id-Version: Blokbay Crypto Payment Gateway for WooCommerce – USDT, USDC, Bitcoin 1.3.1\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/blokbay-crypto-gateway\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -16,7 +16,7 @@ msgstr ""
 
 #. Plugin Name of the plugin
 #: blokbay-crypto-gateway.php
-msgid "Blokbay Crypto Payment Gateway for WooCommerce – USDT, USDC, Bitcoin"
+msgid "Blokbay – Decentralized Crypto Payment Gateway (USDT, USDC)"
 msgstr ""
 
 #. Plugin URI of the plugin
@@ -26,7 +26,7 @@ msgstr ""
 
 #. Description of the plugin
 #: blokbay-crypto-gateway.php
-msgid "Non-custodial crypto payment gateway: accept USDT, USDC, ETH, Bitcoin and SOL. Funds go from the buyer directly to your wallet. 1% per payment, no monthly fee."
+msgid "Decentralized Crypto Payment Gateway. Accept USDT, USDC, ETH, Bitcoin and SOL. Funds go from the buyer directly to your wallet. 1% per payment, no monthly fee."
 msgstr ""
 
 #. Author of the plugin
