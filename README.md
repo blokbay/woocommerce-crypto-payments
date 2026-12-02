@@ -1,5 +1,7 @@
 # Blokbay Crypto Payments for WooCommerce
 
+> **Decentralized crypto payment gateway** by [Blokbay](https://blokbay.com/crypto-payment-gateway): non-custodial, each payment is settled on the blockchain and goes straight to your own wallet, never to a Blokbay wallet. The 1% fee is withheld in the same transaction.
+
 Payment method for WooCommerce (WordPress). License GPL-2.0-or-later.
 
 **Recommended: install it from the official WordPress.org plugin directory:** https://wordpress.org/plugins/blokbay-crypto-gateway/
