@@ -1,0 +1,38 @@
+name: Publish EDD plugin to WordPress.org
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Tag or branch of blokbay/edd-crypto-payments
+        default: v1.1.0
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: blokbay/edd-crypto-payments
+          ref: ${{ inputs.ref }}
+      - name: Publish trunk, tag and assets with SVN
+        env:
+          SVN_USERNAME: blokbay
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+          SLUG: blokbay-crypto-payments-for-easy-digital-downloads
+        run: |
+          set -euo pipefail
+          test -n "$SVN_PASSWORD" || { echo "SVN_PASSWORD secret is missing"; exit 1; }
+          sudo apt-get update -qq && sudo apt-get install -y -qq subversion rsync
+          VERSION=$(grep -m1 '^Stable tag:' readme.txt | awk '{print $3}')
+          svn checkout -q "https://plugins.svn.wordpress.org/$SLUG" svn
+          mkdir -p svn/trunk svn/assets svn/tags
+          rsync -a --delete --exclude .git --exclude .github --exclude .wordpress-org --exclude svn ./ svn/trunk/
+          rsync -a --delete .wordpress-org/ svn/assets/
+          rm -rf "svn/tags/$VERSION" && cp -R svn/trunk "svn/tags/$VERSION"
+          cd svn
+          svn add --force -q trunk tags assets
+          (svn status | grep '^!' | awk '{print $2}' | xargs -r svn rm -q) || true
+          svn propset -q svn:mime-type image/png assets/*.png
+          svn status
+          svn commit -m "Blokbay Crypto Payments for Easy Digital Downloads $VERSION" --username "$SVN_USERNAME" --password "$SVN_PASSWORD" --non-interactive --no-auth-cache
