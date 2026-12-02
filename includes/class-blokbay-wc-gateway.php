@@ -16,6 +16,13 @@ class Blokbay_WC_Gateway extends WC_Payment_Gateway {
 	const META_ID = '_blokbay_payment_id';
 
 	/**
+	 * HTML of the status panel of the settings page (built once per request).
+	 *
+	 * @var string
+	 */
+	private $status_panel = '';
+
+	/**
 	 * Option set only by the WordPress Playground preview (Live Preview on WordPress.org): without keys the method can be
 	 * tried at checkout and no payment is requested.
 	 */
@@ -25,6 +32,21 @@ class Blokbay_WC_Gateway extends WC_Payment_Gateway {
 	 * Option that counts the payments completed through Blokbay (used only for the review invitation).
 	 */
 	const PAID_COUNT_OPTION = 'blokbay_wc_paid_count';
+
+	/**
+	 * Option that remembers when the last signed test event (ping) arrived from Blokbay.
+	 */
+	const WEBHOOK_OK_OPTION = 'blokbay_wc_webhook_ok';
+
+	/**
+	 * Option with the coins the Blokbay account can receive (from the account status), used for the default checkout description.
+	 */
+	const COINS_OPTION = 'blokbay_wc_coins';
+
+	/**
+	 * Settings that hold the API keys: with the one-click connection they are filled in automatically and move to the advanced section.
+	 */
+	const ADVANCED_FIELDS = array( 'secret_key', 'public_key', 'webhook_secret', 'base_url' );
 
 	/**
 	 * Sets up the gateway, its settings and its hooks.
@@ -39,7 +61,7 @@ class Blokbay_WC_Gateway extends WC_Payment_Gateway {
 		$this->init_form_fields();
 		$this->init_settings();
 		$this->title       = $this->get_option( 'title', __( 'Pay with crypto', 'blokbay-crypto-gateway' ) );
-		$this->description = $this->get_option( 'description', __( 'Pay in crypto: USDT, USDC, ETH, BTC or SOL, from your wallet or an exchange', 'blokbay-crypto-gateway' ) );
+		$this->description = self::checkout_description( $this->get_option( 'description', __( 'Pay in crypto: USDT, USDC, ETH, BTC or SOL, from your wallet or an exchange', 'blokbay-crypto-gateway' ) ) );
 		$this->enabled     = $this->get_option( 'enabled', 'no' );
 		if ( $this->is_demo() ) {
 			$this->description = __( 'Demo preview: no real payment is requested. Connect your Blokbay account to accept crypto payments.', 'blokbay-crypto-gateway' );
@@ -47,6 +69,32 @@ class Blokbay_WC_Gateway extends WC_Payment_Gateway {
 		add_action( 'woocommerce_update_options_payment_gateways_' . $this->id, array( $this, 'process_admin_options' ) );
 		add_action( 'woocommerce_api_blokbay', array( $this, 'webhook' ) );
 		add_action( 'woocommerce_thankyou_' . $this->id, array( $this, 'thankyou_check' ) );
+	}
+
+	/**
+	 * Checkout description: while the merchant keeps the default text, the coins listed are the ones the account can really
+	 * receive (Bitcoin only with a Bitcoin address, SOL only with a Solana address). The list comes from the Blokbay account
+	 * status, saved when an administrator opens the settings page. A description written by the merchant is never changed.
+	 *
+	 * @param string $saved Saved description.
+	 * @return string
+	 */
+	public static function checkout_description( $saved ) {
+		$saved    = (string) $saved;
+		$defaults = array(
+			'Pay in crypto: USDT, USDC, ETH, BTC or SOL, from your wallet or an exchange',
+			__( 'Pay in crypto: USDT, USDC, ETH, BTC or SOL, from your wallet or an exchange', 'blokbay-crypto-gateway' ),
+		);
+		$coins    = get_option( self::COINS_OPTION );
+		if ( ! in_array( $saved, $defaults, true ) || ! is_array( $coins ) || ! $coins ) {
+			return $saved;
+		}
+		$known = array_values( array_intersect( array( 'USDT', 'USDC', 'ETH', 'BTC', 'SOL' ), array_map( 'strval', $coins ) ) );
+		if ( ! $known || 5 === count( $known ) ) {
+			return $saved;
+		}
+		/* translators: %s: list of coins the store accepts, for example "USDT, USDC, ETH". */
+		return sprintf( __( 'Pay in crypto: %s, from your wallet or an exchange', 'blokbay-crypto-gateway' ), implode( ', ', $known ) );
 	}
 
 	/**
@@ -193,7 +241,17 @@ class Blokbay_WC_Gateway extends WC_Payment_Gateway {
 			/* translators: 1: store currency, 2: list of accepted currencies. */
 			echo '<div class="notice notice-warning inline" id="blokbay-currency-warning"><p>' . esc_html( sprintf( __( 'Blokbay accepts prices in %2$s. This store works in %1$s, so the crypto payment method stays hidden at checkout.', 'blokbay-crypto-gateway' ), $currency, implode( ', ', array_keys( Blokbay_API::CURRENCIES ) ) ) ) . '</p></div>';
 		}
-		if ( '' === (string) $this->get_option( 'secret_key' ) ) {
+		$connected = '' !== (string) $this->get_option( 'secret_key' );
+		if ( $connected && class_exists( 'Blokbay_WC_Connect' ) ) {
+			$this->status_panel = Blokbay_WC_Connect::status_panel( $this->api() );
+		}
+		$status    = class_exists( 'Blokbay_WC_Connect' ) && ! $this->is_demo() ? Blokbay_WC_Connect::status() : array( 'connect' => false );
+		if ( ! empty( $status['connect'] ) ) {
+			$this->connect_options( $connected, $status );
+			return;
+		}
+		echo wp_kses_post( $this->status_panel );
+		if ( ! $connected ) {
 			$first = $this->is_demo()
 				? __( 'Demo preview: this store is not connected to Blokbay, so the checkout shows the crypto method but no real payment is requested.', 'blokbay-crypto-gateway' )
 				: __( 'Connect your Blokbay account: until the secret key is saved, the crypto payment method stays hidden at checkout.', 'blokbay-crypto-gateway' );
@@ -201,6 +259,47 @@ class Blokbay_WC_Gateway extends WC_Payment_Gateway {
 			echo '<div class="notice notice-info inline" id="blokbay-connect"><p><strong>' . esc_html( $first ) . '</strong></p><p>' . esc_html( $steps ) . '</p><p><a class="button button-primary" href="' . esc_url( 'https://blokbay.com/dashboard/gateway' ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Connect your Blokbay account', 'blokbay-crypto-gateway' ) . '</a></p></div>';
 		}
 		parent::admin_options();
+	}
+
+	/**
+	 * Settings page when the one-click connection is available: the connection box first, then the checkout settings, then
+	 * the API keys in an advanced section (they are filled in automatically; developers can still paste them by hand).
+	 *
+	 * @param bool  $connected True when a secret key is saved.
+	 * @param array $status    Answer of Blokbay_WC_Connect::status().
+	 */
+	private function connect_options( $connected, array $status ) {
+		$all      = $this->form_fields;
+		$advanced = array_intersect_key( $all, array_flip( self::ADVANCED_FIELDS ) );
+		$box      = array(
+			'blokbay_connect' => array(
+				'type'      => 'blokbay_connect',
+				'connected' => $connected,
+				'status'    => $status,
+			),
+		);
+		// The box is a display-only row added for this rendering: it is not part of the saved settings.
+		$this->form_fields = array_merge( $box, array_diff_key( $all, $advanced ) );
+		parent::admin_options();
+		$this->form_fields = $all;
+		echo '<details id="blokbay-advanced" style="margin:8px 0 16px"><summary style="cursor:pointer;font-weight:600">' . esc_html__( 'Advanced settings: API keys (for developers)', 'blokbay-crypto-gateway' ) . '</summary>';
+		echo '<p class="description">' . esc_html__( 'These fields are filled in automatically when you connect. Paste keys by hand only if you manage them yourself.', 'blokbay-crypto-gateway' ) . '</p>';
+		echo '<table class="form-table">' . $this->generate_settings_html( $advanced, false ) . '</table></details>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- settings rows built and escaped by WooCommerce (WC_Settings_API), as in the parent method.
+		if ( ! $connected && ! empty( $status['express'] ) ) {
+			add_action( 'admin_footer', array( 'Blokbay_WC_Connect', 'express_form' ) );
+		}
+	}
+
+	/**
+	 * Row of the settings table with the connection box (custom field type "blokbay_connect").
+	 *
+	 * @param string $key  Field key.
+	 * @param array  $data Field data.
+	 * @return string
+	 */
+	public function generate_blokbay_connect_html( $key, $data ) {
+		unset( $key );
+		return '<tr valign="top"><td colspan="2" class="forminp" style="padding-left:0">' . wp_kses_post( $this->status_panel ) . Blokbay_WC_Connect::box( ! empty( $data['connected'] ), isset( $data['status'] ) && is_array( $data['status'] ) ? $data['status'] : array() ) . '</td></tr>';
 	}
 
 	/**
@@ -388,6 +487,8 @@ class Blokbay_WC_Gateway extends WC_Payment_Gateway {
 		if ( $pk && ! hash_equals( $pk, $account ) ) {
 			return array( 400, 'other account' );
 		}
+		// A signed event of this account arrived: the status panel of the settings page shows that payment notifications work.
+		update_option( self::WEBHOOK_OK_OPTION, time(), false );
 		if ( 'ping' === $type ) {
 			return array( 200, 'pong' );
 		}

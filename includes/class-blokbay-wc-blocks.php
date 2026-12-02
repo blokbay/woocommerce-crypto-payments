@@ -63,7 +63,7 @@ final class Blokbay_WC_Blocks extends AbstractPaymentMethodType {
 	public function get_payment_method_data() {
 		$gateways    = function_exists( 'WC' ) && WC()->payment_gateways() ? WC()->payment_gateways()->payment_gateways() : array();
 		$description = isset( $this->settings['description'] ) ? (string) $this->settings['description'] : '';
-		if ( isset( $gateways['blokbay'] ) && $gateways['blokbay']->is_demo() ) {
+		if ( isset( $gateways['blokbay'] ) ) {
 			$description = $gateways['blokbay']->description;
 		}
 		return array(

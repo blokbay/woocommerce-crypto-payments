@@ -8,9 +8,9 @@ Want to try it first? The **Live Preview** button on the WordPress.org page open
 
 ## Install
 1. WordPress: Plugins > Add New Plugin, search for **Blokbay** > Install Now > Activate (WordPress.org directory). Alternative: download `blokbay-woocommerce.zip` from https://blokbay.com/crypto-payment-gateway/woocommerce and upload it in Plugins > Add New Plugin > Upload Plugin > Activate.
-2. Blokbay dashboard > **Payments on your site**: create the **secret key** (shown once), copy the **public key** and the **webhook signing secret**.
-3. WooCommerce > Settings > Payments > **Crypto (Blokbay)**: paste secret key, public key, webhook signing secret; enable.
-4. Back in Blokbay set the webhook URL to `https://your-store/?wc-api=blokbay` (shown in the plugin settings) and press **Send a test event**.
+2. WooCommerce > Settings > Payments > **Crypto (Blokbay)**: press **Connect with Blokbay**, sign in to Blokbay (email link, Google, Apple or GitHub), confirm the wallet address where you want to be paid. You come back to WooCommerce with the API keys and the webhook already set: nothing to copy and paste (version 1.3.0 and later).
+3. In a hurry? Use **Start with just a wallet**: type your wallet address and your email, press **Activate**. Crypto payments work right away and go straight to that wallet; you get an email with the link to your Blokbay dashboard.
+4. Developers can still paste the keys by hand under **Advanced settings** (secret key, public key, webhook signing secret from Blokbay dashboard > **Payments on your site**, webhook URL `https://your-store/?wc-api=blokbay`).
 5. Place a small real order to test (there is no test mode with fake money).
 
 ## How it works
