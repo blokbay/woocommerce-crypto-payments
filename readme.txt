@@ -95,7 +95,7 @@ No data is sent to any other service, and the plugin does not collect usage stat
 1. Install the plugin from Plugins > Add New (search "Blokbay"), or upload the zip in Plugins > Add New > Upload plugin, then activate it. WooCommerce must be active.
 2. Open WooCommerce > Settings > Payments > Crypto (Blokbay) and press "Connect with Blokbay".
 3. On blokbay.com sign in or create your account (email link, Google or Apple), check the wallet address where you want to be paid and press "Confirm and connect". You come back to WooCommerce: the keys, the webhook and the payment method are set up, and a test event confirms that payment notifications work.
-4. Place a small real order (from the equivalent of 1 USD with stablecoins on Polygon or Base the network fee is a few cents). There is no test mode with fake money.
+4. Test it: in the Blokbay dashboard, under Payments on your site, turn on Test mode, place an order and press "Simulate payment" on the payment page: no money moves. While test mode is on, real orders can also be marked as paid without any payment, so turn it off before real sales.
 
 Alternative without leaving WooCommerce: under "Or start with just a wallet" enter your wallet address and your email, then press Activate.
 
@@ -169,7 +169,11 @@ Yes. Use the "Live Preview" button on this page: it opens a temporary demo store
 
 = Is there a test mode? =
 
-There is no test mode with fake money, so that a test can never mark real orders as paid. A real payment of 1 USD with USDC on Polygon or Base costs a few cents of network fee.
+Yes. In the Blokbay dashboard (https://blokbay.com/dashboard/gateway, "Payments on your site") turn on Test mode. It is off by default and turns off on its own after 24 hours. While it is on, the payments your site creates are test payments: the payment page says TEST, shows no address or QR code and has a "Simulate payment" button, which sends your site the usual payment.paid webhook with "test": true. No money moves and no fee is charged.
+
+Warning: while test mode is on, real orders on your site can also be marked as paid without any payment. Turn it off before you go back to real sales.
+
+A real payment of 1 USD with USDC on Polygon or Base also stays available, for a few cents of network fee.
 
 = Where do I get support? =
 

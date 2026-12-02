@@ -13,7 +13,7 @@ Want to try it first? The **Live Preview** button on the WordPress.org page open
 2. WooCommerce > Settings > Payments > **Crypto (Blokbay)**: press **Connect with Blokbay**, sign in to Blokbay (email link, Google, Apple or GitHub), confirm the wallet address where you want to be paid. You come back to WooCommerce with the API keys and the webhook already set: nothing to copy and paste (version 1.3.0 and later).
 3. In a hurry? Use **Start with just a wallet**: type your wallet address and your email, press **Activate**. Crypto payments work right away and go straight to that wallet; you get an email with the link to your Blokbay dashboard.
 4. Developers can still paste the keys by hand under **Advanced settings** (secret key, public key, webhook signing secret from Blokbay dashboard > **Payments on your site**, webhook URL `https://your-store/?wc-api=blokbay`).
-5. Place a small real order to test (there is no test mode with fake money).
+5. Test it: in the Blokbay dashboard, under Payments on your site, turn on Test mode, place an order and press "Simulate payment" on the payment page: no money moves. While test mode is on, real orders can also be marked as paid without any payment, so turn it off before real sales.
 
 ## How it works
 - At checkout the plugin creates a payment (`POST /api/v1/payments`, idempotent per order and amount) and redirects to the Blokbay payment page.
@@ -24,3 +24,11 @@ Want to try it first? The **Live Preview** button on the WordPress.org page open
 
 ## Requirements
 WordPress 6.6+, WooCommerce 9.0+ (tested up to WordPress 7.1 and WooCommerce 11.3), PHP 7.4+, store currency USD, EUR, GBP, CHF, JPY, CAD, AUD, SGD, HKD, AED (converted to crypto at the current exchange rate). Classic checkout and checkout block, HPOS compatible.
+
+## Test mode
+
+In the Blokbay dashboard ([Payments on your site](https://blokbay.com/dashboard/gateway)) turn on Test mode. It is off by default and turns off on its own after 24 hours. While it is on, the payments your site creates are test payments: the payment page says TEST, shows no address or QR code and has a "Simulate payment" button, which sends your site the usual payment.paid webhook with "test": true. No money moves and no fee is charged.
+
+Warning: while test mode is on, real orders on your site can also be marked as paid without any payment. Turn it off before you go back to real sales.
+
+A real payment of 1 USD with USDC on Polygon or Base also stays available, for a few cents of network fee.
