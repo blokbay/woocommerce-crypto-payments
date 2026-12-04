@@ -16,12 +16,12 @@ if ( is_multisite() ) {
 		)
 	);
 	foreach ( $blokbay_wc_site_ids as $blokbay_wc_site_id ) {
-		foreach ( array( 'woocommerce_blokbay_settings', 'blokbay_wc_activated', 'blokbay_wc_paid_count', 'blokbay_wc_demo', 'blokbay_wc_connected', 'blokbay_wc_webhook_ok', 'blokbay_wc_coins', '_transient_blokbay_wc_connect_status', '_transient_timeout_blokbay_wc_connect_status' ) as $blokbay_wc_option ) {
+		foreach ( array( 'woocommerce_blokbay_settings', 'blokbay_wc_activated', 'blokbay_wc_paid_count', 'blokbay_wc_demo', 'blokbay_wc_connected', 'blokbay_wc_webhook_ok', 'blokbay_wc_coins', '_transient_blokbay_wc_connect_status', '_transient_timeout_blokbay_wc_connect_status', '_transient_blokbay_wc_account', '_transient_timeout_blokbay_wc_account' ) as $blokbay_wc_option ) {
 			delete_blog_option( (int) $blokbay_wc_site_id, $blokbay_wc_option );
 		}
 	}
 } else {
-	foreach ( array( 'woocommerce_blokbay_settings', 'blokbay_wc_activated', 'blokbay_wc_paid_count', 'blokbay_wc_demo', 'blokbay_wc_connected', 'blokbay_wc_webhook_ok', 'blokbay_wc_coins', '_transient_blokbay_wc_connect_status', '_transient_timeout_blokbay_wc_connect_status' ) as $blokbay_wc_option ) {
+	foreach ( array( 'woocommerce_blokbay_settings', 'blokbay_wc_activated', 'blokbay_wc_paid_count', 'blokbay_wc_demo', 'blokbay_wc_connected', 'blokbay_wc_webhook_ok', 'blokbay_wc_coins', '_transient_blokbay_wc_connect_status', '_transient_timeout_blokbay_wc_connect_status', '_transient_blokbay_wc_account', '_transient_timeout_blokbay_wc_account' ) as $blokbay_wc_option ) {
 		delete_option( $blokbay_wc_option );
 	}
 }

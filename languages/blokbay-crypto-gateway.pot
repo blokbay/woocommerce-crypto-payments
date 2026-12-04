@@ -2,14 +2,14 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Blokbay Crypto Payment Gateway for WooCommerce – USDT, USDC, Bitcoin 1.3.1\n"
+"Project-Id-Version: Blokbay – Decentralized Crypto Payment Gateway (USDT, USDC) 1.3.2\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/blokbay-crypto-gateway\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-02T04:34:18+00:00\n"
+"POT-Creation-Date: 2026-12-04T07:25:36+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: blokbay-crypto-gateway\n"
@@ -39,7 +39,7 @@ msgstr ""
 msgid "https://blokbay.com"
 msgstr ""
 
-#: blokbay-crypto-gateway.php:112
+#: blokbay-crypto-gateway.php:104
 msgid "Settings"
 msgstr ""
 
@@ -56,7 +56,7 @@ msgid "Do not show again"
 msgstr ""
 
 #: includes/class-blokbay-wc-admin.php:133
-#: includes/class-blokbay-wc-connect.php:131
+#: includes/class-blokbay-wc-connect.php:160
 msgid "Sorry, you are not allowed to do that."
 msgstr ""
 
@@ -66,189 +66,197 @@ msgstr ""
 msgid "Pay with crypto"
 msgstr ""
 
-#: includes/class-blokbay-wc-connect.php:347
+#: includes/class-blokbay-wc-connect.php:433
 msgid "OK:"
 msgstr ""
 
-#: includes/class-blokbay-wc-connect.php:347
+#: includes/class-blokbay-wc-connect.php:433
 msgid "To do:"
 msgstr ""
 
-#: includes/class-blokbay-wc-connect.php:371
+#: includes/class-blokbay-wc-connect.php:462
 msgid "Blokbay does not accept the saved secret key (it was replaced or mistyped): payments cannot be created."
 msgstr ""
 
 #. translators: %s: host name of another site.
-#: includes/class-blokbay-wc-connect.php:371
-#: includes/class-blokbay-wc-connect.php:399
-#: includes/class-blokbay-wc-connect.php:402
-#: includes/class-blokbay-wc-connect.php:486
+#: includes/class-blokbay-wc-connect.php:462
+#: includes/class-blokbay-wc-connect.php:490
+#: includes/class-blokbay-wc-connect.php:493
+#: includes/class-blokbay-wc-connect.php:580
 msgid "Connect again"
 msgstr ""
 
-#: includes/class-blokbay-wc-connect.php:373
-msgid "Blokbay could not be reached right now, so the status cannot be shown. Reload this page in a minute."
+#: includes/class-blokbay-wc-connect.php:464
+msgid "Blokbay could not be reached, so the status cannot be shown. Try again in a minute."
 msgstr ""
 
-#: includes/class-blokbay-wc-connect.php:377
+#: includes/class-blokbay-wc-connect.php:468
 msgid "Connected: the API keys are valid."
 msgstr ""
 
 #. translators: %s: list of coins, for example "USDT, USDC, ETH".
-#: includes/class-blokbay-wc-connect.php:388
+#: includes/class-blokbay-wc-connect.php:479
 #, php-format
 msgid "Wallet set: your customers can pay with %s."
 msgstr ""
 
-#: includes/class-blokbay-wc-connect.php:390
+#: includes/class-blokbay-wc-connect.php:481
 msgid "No wallet address yet: customers cannot pay until you add the address where you want to be paid."
 msgstr ""
 
-#: includes/class-blokbay-wc-connect.php:390
+#: includes/class-blokbay-wc-connect.php:481
 msgid "Add your wallet"
 msgstr ""
 
-#: includes/class-blokbay-wc-connect.php:399
+#: includes/class-blokbay-wc-connect.php:490
 msgid "Payment notifications are not set up: Blokbay does not know the address of this store, so orders are marked as paid only when the customer comes back."
 msgstr ""
 
 #. translators: %s: host name of another site.
-#: includes/class-blokbay-wc-connect.php:402
+#: includes/class-blokbay-wc-connect.php:493
 #, php-format
 msgid "Payment notifications go to another site (%s), not to this store."
 msgstr ""
 
 #. translators: %s: date and time.
-#: includes/class-blokbay-wc-connect.php:405
+#: includes/class-blokbay-wc-connect.php:496
 #, php-format
 msgid "Payment notifications work: last event received on %s."
 msgstr ""
 
-#: includes/class-blokbay-wc-connect.php:407
+#: includes/class-blokbay-wc-connect.php:498
 msgid "No payment notification has reached this store yet. Send a test event from your Blokbay dashboard and reload this page."
 msgstr ""
 
-#: includes/class-blokbay-wc-connect.php:407
+#: includes/class-blokbay-wc-connect.php:498
 msgid "Send a test event"
 msgstr ""
 
 #. translators: 1: amount, 2: currency, 3: date and time.
-#: includes/class-blokbay-wc-connect.php:415
+#: includes/class-blokbay-wc-connect.php:506
 #, php-format
 msgid "Last payment received: %1$s %2$s on %3$s."
 msgstr ""
 
-#: includes/class-blokbay-wc-connect.php:417
+#: includes/class-blokbay-wc-connect.php:508
 msgid "No payment received yet. Make a real test payment of 1 USD and watch it arrive in your wallet."
 msgstr ""
 
-#: includes/class-blokbay-wc-connect.php:430
+#: includes/class-blokbay-wc-connect.php:521
 msgid "Status"
 msgstr ""
 
-#: includes/class-blokbay-wc-connect.php:432
+#: includes/class-blokbay-wc-connect.php:523
+msgid "The plugin contacts blokbay.com only when you press a button: this one checks the saved keys and shows the status."
+msgstr ""
+
+#: includes/class-blokbay-wc-connect.php:524
+msgid "Check connection"
+msgstr ""
+
+#: includes/class-blokbay-wc-connect.php:526
 msgid "Make a 1 USD test payment"
 msgstr ""
 
-#: includes/class-blokbay-wc-connect.php:445
+#: includes/class-blokbay-wc-connect.php:539
 msgid "Your store is connected to Blokbay. Crypto payments are enabled at checkout."
 msgstr ""
 
-#: includes/class-blokbay-wc-connect.php:446
+#: includes/class-blokbay-wc-connect.php:540
 msgid "Crypto payments are active and go straight to your wallet. We created your Blokbay account: check your inbox to open your dashboard."
 msgstr ""
 
-#: includes/class-blokbay-wc-connect.php:447
+#: includes/class-blokbay-wc-connect.php:541
 msgid "The connection was cancelled. Nothing was changed."
 msgstr ""
 
-#: includes/class-blokbay-wc-connect.php:448
+#: includes/class-blokbay-wc-connect.php:542
 msgid "The connection could not be verified (it expired or was started in another browser). Click the button again."
 msgstr ""
 
-#: includes/class-blokbay-wc-connect.php:449
+#: includes/class-blokbay-wc-connect.php:543
 msgid "Blokbay could not complete the connection. Try again in a minute, or paste your API keys in the advanced settings."
 msgstr ""
 
-#: includes/class-blokbay-wc-connect.php:450
+#: includes/class-blokbay-wc-connect.php:544
 msgid "This email already has a Blokbay account. Use \"Connect with Blokbay\" to connect this store to it."
 msgstr ""
 
-#: includes/class-blokbay-wc-connect.php:451
+#: includes/class-blokbay-wc-connect.php:545
 msgid "Too many activations from here right now. Use \"Connect with Blokbay\" instead, or try again later."
 msgstr ""
 
-#: includes/class-blokbay-wc-connect.php:452
+#: includes/class-blokbay-wc-connect.php:546
 msgid "The wallet address is not valid: paste an EVM address (0x followed by 40 characters)."
 msgstr ""
 
-#: includes/class-blokbay-wc-connect.php:453
+#: includes/class-blokbay-wc-connect.php:547
 msgid "Enter a valid email address."
 msgstr ""
 
-#: includes/class-blokbay-wc-connect.php:454
+#: includes/class-blokbay-wc-connect.php:548
 msgid "One-click activation needs a public https address for this store. Paste your API keys in the advanced settings instead."
 msgstr ""
 
-#: includes/class-blokbay-wc-connect.php:476
+#: includes/class-blokbay-wc-connect.php:570
 msgid "Connect with Blokbay"
 msgstr ""
 
-#: includes/class-blokbay-wc-connect.php:480
+#: includes/class-blokbay-wc-connect.php:574
 msgid "Connected to Blokbay"
 msgstr ""
 
 #. translators: %s: email address of the Blokbay account.
-#: includes/class-blokbay-wc-connect.php:483
+#: includes/class-blokbay-wc-connect.php:577
 #, php-format
 msgid "Blokbay account: %s"
 msgstr ""
 
-#: includes/class-blokbay-wc-connect.php:485
+#: includes/class-blokbay-wc-connect.php:579
 msgid "Open the Blokbay dashboard"
 msgstr ""
 
-#: includes/class-blokbay-wc-connect.php:489
+#: includes/class-blokbay-wc-connect.php:583
 msgid "Connect with Blokbay in one click"
 msgstr ""
 
-#: includes/class-blokbay-wc-connect.php:490
+#: includes/class-blokbay-wc-connect.php:584
 msgid "Sign in to Blokbay (or create your account), confirm the wallet where you want to be paid and come back here: the keys and the payment notifications are set up for you. Nothing to copy."
 msgstr ""
 
-#: includes/class-blokbay-wc-connect.php:494
+#: includes/class-blokbay-wc-connect.php:588
 msgid "Or start with just a wallet"
 msgstr ""
 
-#: includes/class-blokbay-wc-connect.php:495
+#: includes/class-blokbay-wc-connect.php:589
 msgid "Enter the wallet address where you want to be paid and your email. Payments work right away and go straight to that wallet; we create your Blokbay account and email you the link to your dashboard."
 msgstr ""
 
-#: includes/class-blokbay-wc-connect.php:496
+#: includes/class-blokbay-wc-connect.php:590
 msgid "Wallet address (EVM: Ethereum, Polygon, BNB Chain, Base, Arbitrum)"
 msgstr ""
 
-#: includes/class-blokbay-wc-connect.php:498
+#: includes/class-blokbay-wc-connect.php:592
 msgid "Email"
 msgstr ""
 
-#: includes/class-blokbay-wc-connect.php:500
+#: includes/class-blokbay-wc-connect.php:594
 msgid "Activate"
 msgstr ""
 
-#: includes/class-blokbay-wc-connect.php:501
+#: includes/class-blokbay-wc-connect.php:595
 msgid "Only the public address: Blokbay never asks for private keys or recovery phrases. Already have a Blokbay account? Use \"Connect with Blokbay\"."
 msgstr ""
 
-#: includes/class-blokbay-wc-connect.php:502
+#: includes/class-blokbay-wc-connect.php:596
 msgid "No wallet yet? Create one in 2 minutes."
 msgstr ""
 
-#: includes/class-blokbay-wc-connect.php:502
+#: includes/class-blokbay-wc-connect.php:596
 msgid "Do not use the deposit address of an exchange: use a wallet whose keys you hold."
 msgstr ""
 
-#: includes/class-blokbay-wc-connect.php:502
+#: includes/class-blokbay-wc-connect.php:596
 msgid "Which wallet to choose"
 msgstr ""
 
