@@ -1,0 +1,43 @@
+name: Publish Subscriptions plugin to WordPress.org
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Tag or branch of blokbay/woocommerce-crypto-subscriptions
+        default: v1.1.1
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: blokbay/woocommerce-crypto-subscriptions
+          ref: ${{ inputs.ref }}
+          path: plugin
+      - uses: actions/checkout@v4
+        with:
+          path: gateway
+      - name: Publish trunk, tag and assets with SVN
+        env:
+          SVN_USERNAME: blokbay
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+          SLUG: blokbay-crypto-subscriptions
+        run: |
+          set -euo pipefail
+          test -n "$SVN_PASSWORD" || { echo "SVN_PASSWORD secret is missing"; exit 1; }
+          sudo apt-get update -qq && sudo apt-get install -y -qq subversion rsync
+          VERSION=$(grep -m1 '^Stable tag:' plugin/readme.txt | awk '{print $3}')
+          svn checkout -q "https://plugins.svn.wordpress.org/$SLUG" svn
+          mkdir -p svn/trunk svn/assets svn/tags
+          rsync -a --delete --exclude .git --exclude .github --exclude .wordpress-org plugin/ svn/trunk/
+          # Brand images (banner and icon) shared with the Blokbay gateway listing; no screenshots of another plugin.
+          if [ -d plugin/.wordpress-org ]; then rsync -a --delete plugin/.wordpress-org/ svn/assets/; else cp gateway/.wordpress-org/banner-*.png gateway/.wordpress-org/icon-*.png svn/assets/; fi
+          rm -rf "svn/tags/$VERSION" && cp -R svn/trunk "svn/tags/$VERSION"
+          cd svn
+          svn add --force -q trunk tags assets
+          (svn status | grep '^!' | awk '{print $2}' | xargs -r svn rm -q) || true
+          svn propset -q svn:mime-type image/png assets/*.png
+          svn status
+          svn commit -m "Blokbay Crypto Subscriptions $VERSION" --username "$SVN_USERNAME" --password "$SVN_PASSWORD" --non-interactive --no-auth-cache
