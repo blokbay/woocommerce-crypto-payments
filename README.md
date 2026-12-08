@@ -8,6 +8,8 @@ Payment method for WooCommerce (WordPress). License GPL-2.0-or-later.
 In WordPress go to Plugins > Add New Plugin, search for **Blokbay**, click **Install Now** and then **Activate**. Updates then arrive from WordPress.org like any other plugin.
 Want to try it first? The **Live Preview** button on the WordPress.org page opens a temporary demo store (WordPress Playground) with WooCommerce and this plugin in demo mode: no account and no real payment.
 
+Step-by-step installation guide (for store owners, installers and agencies, 16 languages): https://blokbay.com/installer-guide#woocommerce . Other platforms: https://blokbay.com/accept-crypto-payments
+
 ## Install
 1. WordPress: Plugins > Add New Plugin, search for **Blokbay** > Install Now > Activate (WordPress.org directory). Alternative: download `blokbay-woocommerce.zip` from https://blokbay.com/crypto-payment-gateway/woocommerce and upload it in Plugins > Add New Plugin > Upload Plugin > Activate.
 2. A notice shows the next step (version 1.4.0 and later): **Set up crypto payments** opens WooCommerce > Settings > Payments > **Crypto (Blokbay)**.
