@@ -10,10 +10,15 @@ Want to try it first? The **Live Preview** button on the WordPress.org page open
 
 ## Install
 1. WordPress: Plugins > Add New Plugin, search for **Blokbay** > Install Now > Activate (WordPress.org directory). Alternative: download `blokbay-woocommerce.zip` from https://blokbay.com/crypto-payment-gateway/woocommerce and upload it in Plugins > Add New Plugin > Upload Plugin > Activate.
-2. WooCommerce > Settings > Payments > **Crypto (Blokbay)**: press **Connect with Blokbay**, sign in to Blokbay (email link, Google, Apple or GitHub), confirm the wallet address where you want to be paid. You come back to WooCommerce with the API keys and the webhook already set: nothing to copy and paste (version 1.3.0 and later).
-3. In a hurry? Use **Start with just a wallet**: type your wallet address and your email, press **Activate**. Crypto payments work right away and go straight to that wallet; you get an email with the link to your Blokbay dashboard.
-4. Developers can still paste the keys by hand under **Advanced settings** (secret key, public key, webhook signing secret from Blokbay dashboard > **Payments on your site**, webhook URL `https://your-store/?wc-api=blokbay`).
-5. Test it: in the Blokbay dashboard, under Payments on your site, turn on Test mode, place an order and press "Simulate payment" on the payment page: no money moves. While test mode is on, real orders can also be marked as paid without any payment, so turn it off before real sales.
+2. A notice shows the next step (version 1.4.0 and later): **Set up crypto payments** opens WooCommerce > Settings > Payments > **Crypto (Blokbay)**.
+3. **Start with just a wallet** (fastest, without leaving WordPress): type the wallet address where you want to be paid and your email, press **Activate**. Crypto payments work right away and go straight to that wallet; you get an email with the link to your Blokbay dashboard.
+4. **Already have a Blokbay account?** Press **Connect with Blokbay**, sign in (email link, Google, Apple or GitHub) and confirm the wallet address. You come back to WooCommerce with the API keys and the webhook already set: nothing to copy and paste.
+5. **Create a test order**: a real order of about 1 USD (in the store currency) that you pay from your own wallet, for example USDC on Polygon or Base for a few cents of network fee, to see the whole flow up to the order marked as paid.
+6. Developers can still paste the keys by hand under **Advanced settings** (secret key, public key, webhook signing secret from Blokbay dashboard > **Payments on your site**, webhook URL `https://your-store/?wc-api=blokbay`).
+
+**Local and staging sites** (localhost, `.local`, `.test`, private IP addresses, http): one-click connection needs a public https address, because Blokbay confirms the connection and sends payment notifications to the store. The settings page says so and opens the advanced settings for the manual keys.
+
+**Links:** links to blokbay.com that an administrator clicks in the plugin carry `ref=plugin-woocommerce`, `v=<plugin version>` and `from=<screen>`. The plugin never contacts blokbay.com in the background, on activation or when an admin page opens.
 
 ## How it works
 - At checkout the plugin creates a payment (`POST /api/v1/payments`, idempotent per order and amount) and redirects to the Blokbay payment page.
@@ -31,4 +36,4 @@ In the Blokbay dashboard ([Payments on your site](https://blokbay.com/dashboard/
 
 Warning: while test mode is on, real orders on your site can also be marked as paid without any payment. Turn it off before you go back to real sales.
 
-A real payment of 1 USD with USDC on Polygon or Base also stays available, for a few cents of network fee.
+A real payment of about 1 USD also stays available: press **Create a test order** in the plugin settings and pay it with USDC on Polygon or Base, for a few cents of network fee.

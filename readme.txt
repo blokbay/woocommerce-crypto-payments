@@ -5,7 +5,7 @@ Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 7.4
 Requires Plugins: woocommerce
-Stable tag: 1.3.2
+Stable tag: 1.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -77,14 +77,17 @@ This plugin connects to the Blokbay payments service (https://blokbay.com), whic
 What is sent and when:
 
 * Opening the plugin settings page sends nothing. In the admin area the plugin contacts Blokbay only when an administrator presses one of the buttons below.
-* "Connect with Blokbay" (button in the settings): the plugin first asks `https://blokbay.com/api/v1/connect/status` whether the one-click connection is available (no store or user data is sent; the answer is cached for up to 6 hours). The browser is then sent to `https://blokbay.com/connect` with the address of the store, the address to come back to, the webhook address of the store, the platform name ("woocommerce"), the language of the administrator, a random state and a code challenge. After the administrator confirms on blokbay.com, the plugin sends the one-time code and its code verifier to `https://blokbay.com/api/v1/connect/token` and receives the API keys of the account, which it saves in the plugin settings.
+* "Connect with Blokbay" (button in the settings): the plugin first asks `https://blokbay.com/api/v1/connect/status` whether the one-click connection is available (no store or user data is sent; the answer is cached for up to 6 hours). The browser is then sent to `https://blokbay.com/connect` with the address of the store, the address to come back to, the webhook address of the store, the platform name ("woocommerce"), the language of the administrator, a random state, a code challenge, `ref=plugin-woocommerce` and the plugin version. After the administrator confirms on blokbay.com, the plugin sends the one-time code and its code verifier to `https://blokbay.com/api/v1/connect/token` and receives the API keys of the account, which it saves in the plugin settings.
 * "Start with just a wallet" (Activate button): the plugin sends to `https://blokbay.com/api/v1/connect/express` the address of the store, its webhook address, the platform name, the language, and the email and wallet address typed in the form. Blokbay creates an account for that email and answers with the API keys.
 * "Check connection" (button in the Status panel of the settings; it also runs once right after a successful "Connect with Blokbay" or "Activate"): the plugin asks `https://blokbay.com/api/v1/connect/status` (no data is sent) and `https://blokbay.com/api/v1/account` with your secret key. Blokbay answers with yes/no flags (wallet set, webhook set and its host name), the coins the account can receive and the amount and date of the last payment received. No customer data is sent. The answer is kept for one day to show the panel.
+* "Create a test order" (button in the settings, shown once the store is connected): the plugin creates a WooCommerce order of about 1 USD in the store currency, billed to the email of the administrator, and creates its payment exactly like a checkout (next point). The administrator is sent to the Blokbay payment page. It is a real payment to the merchant's own wallet; nothing is simulated.
 * When the customer places an order with this method, the plugin sends to `https://blokbay.com/api/v1/payments`, with your secret key: the order total in the store currency, the currency, the order number, a description ("Order 123"), the billing email of the customer, the address of the order received page and the address of the cancel page (both contain the order key), and an `Idempotency-Key` header built from the order id, the order key and the amount, so that a repeated checkout reuses the same payment. The customer is then redirected to the Blokbay payment page `https://blokbay.com/pay/<payment id>`.
 * When the customer returns to the order received page and the order is not yet paid, the plugin asks `https://blokbay.com/api/v1/payments/<payment id>` for the payment status (no customer data is sent).
 * Blokbay sends signed webhook requests to your store (`https://your-store/?wc-api=blokbay`) when a payment is paid or expires. The plugin only reads them.
 
-No data is sent to any other service, and the plugin does not collect usage statistics.
+* Links to blokbay.com that an administrator clicks in the plugin (open the dashboard, add a wallet, send a test event, get the API keys, which wallet to choose) carry `ref=plugin-woocommerce`, the plugin version (`v`) and the screen of the link (`from`, for example `settings` or `status`). They are sent only when the administrator clicks the link and the browser opens the page; they contain no store address, no email and no customer data. Blokbay uses them to count how many people open its pages from the plugin.
+
+No data is sent to any other service, and the plugin does not collect usage statistics: it never contacts blokbay.com in the background, on activation or when an admin page is opened.
 
 * Terms of service: https://blokbay.com/terms
 * Privacy policy: https://blokbay.com/privacy
@@ -93,13 +96,14 @@ No data is sent to any other service, and the plugin does not collect usage stat
 == Installation ==
 
 1. Install the plugin from Plugins > Add New (search "Blokbay"), or upload the zip in Plugins > Add New > Upload plugin, then activate it. WooCommerce must be active.
-2. Open WooCommerce > Settings > Payments > Crypto (Blokbay) and press "Connect with Blokbay".
-3. On blokbay.com sign in or create your account (email link, Google or Apple), check the wallet address where you want to be paid and press "Confirm and connect". You come back to WooCommerce: the keys, the webhook and the payment method are set up, and a test event confirms that payment notifications work.
-4. Test it: in the Blokbay dashboard, under Payments on your site, turn on Test mode, place an order and press "Simulate payment" on the payment page: no money moves. While test mode is on, real orders can also be marked as paid without any payment, so turn it off before real sales.
+2. After activation a notice shows the next step: press "Set up crypto payments" (or open WooCommerce > Settings > Payments > Crypto (Blokbay)).
+3. Fastest way, without leaving WordPress: under "Start with just a wallet" enter the wallet address where you want to be paid and your email, then press Activate. Payments work right away and go straight to that wallet.
+4. Already have a Blokbay account? Press "Connect with Blokbay", sign in (email link, Google or Apple), check the wallet address and press "Confirm and connect". You come back to WooCommerce with the keys, the webhook and the payment method set up.
+5. Try it: press "Create a test order". It opens the payment page of a real order of about 1 USD; pay it from your wallet (USDC on Polygon or Base costs a few cents of network fee) and the order is marked as paid.
 
-Alternative without leaving WooCommerce: under "Or start with just a wallet" enter your wallet address and your email, then press Activate.
+Manual setup for developers: open "Advanced settings: API keys", paste the secret key, the public key and the webhook signing secret from https://blokbay.com/dashboard/gateway, and set the webhook URL shown there (`https://your-store/?wc-api=blokbay`) in the Blokbay dashboard.
 
-Manual setup for developers: open "Advanced settings: API keys", paste the secret key, the public key and the webhook signing secret from https://blokbay.com/dashboard/gateway, and set the webhook URL shown there (`https://your-store/?wc-api=blokbay`) in the Blokbay dashboard. Stores on a local or non-https address use the manual setup.
+Local and staging sites (localhost, .local, .test, private IP addresses or http): one-click connection and "just a wallet" need a public https address, because Blokbay confirms the connection and sends payment notifications to the store. The settings page says so and opens "Advanced settings": paste your API keys there, or connect from your live site.
 
 == Frequently Asked Questions ==
 
@@ -173,7 +177,11 @@ Yes. In the Blokbay dashboard (https://blokbay.com/dashboard/gateway, "Payments 
 
 Warning: while test mode is on, real orders on your site can also be marked as paid without any payment. Turn it off before you go back to real sales.
 
-A real payment of 1 USD with USDC on Polygon or Base also stays available, for a few cents of network fee.
+A real payment of about 1 USD also stays available: press "Create a test order" in the plugin settings and pay it with USDC on Polygon or Base, for a few cents of network fee.
+
+= Can I connect a local or staging site? =
+
+Not in one click: Blokbay must reach the store on a public https address to confirm the connection and to send payment notifications. On localhost, .local, .test, private IP addresses or http the plugin tells you so and opens "Advanced settings", where you can paste your API keys. Orders are then marked as paid when the customer comes back from the payment page.
 
 = Where do I get support? =
 
@@ -187,6 +195,13 @@ Use the support forum of this plugin or write to mail@blokbay.com.
 4. Keys and webhook in the Blokbay dashboard.
 
 == Changelog ==
+
+= 1.4.0 =
+* After activation, one notice that says what to do next and opens the settings. Only for users who can manage WooCommerce; it disappears once the store is connected or when you dismiss it.
+* Settings: "Start with just a wallet" comes first (wallet address and email, without leaving WordPress); "Connect with Blokbay" is for those who already have an account; API keys stay in "Advanced settings".
+* New "Create a test order" button once the store is connected: a real order of about 1 USD that you pay from your wallet to see the whole flow, up to the order marked as paid.
+* Local and staging sites (localhost, .local, .test, private IP addresses, http): a clear message explains that one-click connection needs a public https address and what to do instead.
+* Links to blokbay.com that you click in the plugin carry the plugin name, its version and the screen (declared in "External services"). Nothing is sent without a click.
 
 = 1.3.2 =
 * Privacy: opening the settings page no longer contacts Blokbay. The connection check runs only when you press "Check connection" (new button in the Status panel), "Connect with Blokbay" or "Activate".
@@ -232,6 +247,9 @@ Use the support forum of this plugin or write to mail@blokbay.com.
 * First release: classic checkout and checkout block, HPOS, signed webhooks, status check on the order received page.
 
 == Upgrade Notice ==
+
+= 1.4.0 =
+Simpler first setup, a real 1 USD test order and a clear message for local and staging sites. Stores already connected need no action.
 
 = 1.3.2 =
 The settings page makes no request to Blokbay until you press a button. Translations now come from translate.wordpress.org.

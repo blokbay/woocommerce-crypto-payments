@@ -16,6 +16,11 @@ class Blokbay_WC_Gateway extends WC_Payment_Gateway {
 	const META_ID = '_blokbay_payment_id';
 
 	/**
+	 * Order meta of the orders created by the "Create a test order" button (not counted for the review invitation).
+	 */
+	const TEST_ORDER_META = '_blokbay_test_order';
+
+	/**
 	 * HTML of the status panel of the settings page (built once per request).
 	 *
 	 * @var string
@@ -251,12 +256,15 @@ class Blokbay_WC_Gateway extends WC_Payment_Gateway {
 			return;
 		}
 		echo wp_kses_post( $this->status_panel );
+		if ( $connected && class_exists( 'Blokbay_WC_Connect' ) ) {
+			echo wp_kses_post( Blokbay_WC_Connect::test_order_box() );
+		}
 		if ( ! $connected ) {
 			$first = $this->is_demo()
 				? __( 'Demo preview: this store is not connected to Blokbay, so the checkout shows the crypto method but no real payment is requested.', 'blokbay-crypto-gateway' )
 				: __( 'Connect your Blokbay account: until the secret key is saved, the crypto payment method stays hidden at checkout.', 'blokbay-crypto-gateway' );
 			$steps = __( 'Create a free account, add your wallet addresses in "Payments on your site", then paste the secret key, the public key and the webhook signing secret below.', 'blokbay-crypto-gateway' );
-			echo '<div class="notice notice-info inline" id="blokbay-connect"><p><strong>' . esc_html( $first ) . '</strong></p><p>' . esc_html( $steps ) . '</p><p><a class="button button-primary" href="' . esc_url( 'https://blokbay.com/dashboard/gateway' ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Connect your Blokbay account', 'blokbay-crypto-gateway' ) . '</a></p></div>';
+			echo '<div class="notice notice-info inline" id="blokbay-connect"><p><strong>' . esc_html( $first ) . '</strong></p><p>' . esc_html( $steps ) . '</p><p><a class="button button-primary" href="' . esc_url( Blokbay_WC_Connect::link( '/dashboard/gateway', 'settings' ) ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Connect your Blokbay account', 'blokbay-crypto-gateway' ) . '</a></p></div>';
 		}
 		parent::admin_options();
 	}
@@ -282,7 +290,8 @@ class Blokbay_WC_Gateway extends WC_Payment_Gateway {
 		$this->form_fields = array_merge( $box, array_diff_key( $all, $advanced ) );
 		parent::admin_options();
 		$this->form_fields = $all;
-		echo '<details id="blokbay-advanced" style="margin:8px 0 16px"><summary style="cursor:pointer;font-weight:600">' . esc_html__( 'Advanced settings: API keys (for developers)', 'blokbay-crypto-gateway' ) . '</summary>';
+		$open = ! $connected && '' !== Blokbay_WC_Connect::local_site();
+		echo '<details id="blokbay-advanced"' . ( $open ? ' open' : '' ) . ' style="margin:8px 0 16px"><summary style="cursor:pointer;font-weight:600">' . esc_html__( 'Advanced settings: API keys (for developers)', 'blokbay-crypto-gateway' ) . '</summary>';
 		echo '<p class="description">' . esc_html__( 'These fields are filled in automatically when you connect. Paste keys by hand only if you manage them yourself.', 'blokbay-crypto-gateway' ) . '</p>';
 		echo '<table class="form-table">' . $this->generate_settings_html( $advanced, false ) . '</table></details>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- settings rows built and escaped by WooCommerce (WC_Settings_API), as in the parent method.
 		if ( ! $connected && ! empty( $status['express'] ) ) {
@@ -326,6 +335,25 @@ class Blokbay_WC_Gateway extends WC_Payment_Gateway {
 		if ( $this->is_demo() ) {
 			return $this->demo_payment( $order );
 		}
+		$pay_url = $this->start_payment( $order );
+		if ( '' === $pay_url ) {
+			wc_add_notice( __( 'The crypto payment could not be created. Please try again or choose another method.', 'blokbay-crypto-gateway' ), 'error' );
+			return array( 'result' => 'failure' );
+		}
+		return array(
+			'result'   => 'success',
+			'redirect' => $pay_url,
+		);
+	}
+
+	/**
+	 * Creates (or reuses) the Blokbay payment of an order and puts the order in "pending payment". Used by the checkout and by
+	 * the "Create a test order" button of the settings.
+	 *
+	 * @param WC_Order $order Order.
+	 * @return string Address of the Blokbay payment page, or an empty string when the payment could not be created.
+	 */
+	public function start_payment( $order ) {
 		$currency = strtoupper( $order->get_currency() );
 		$fields   = array(
 			'amount'         => Blokbay_API::amount( $order->get_total(), $currency ),
@@ -349,20 +377,16 @@ class Blokbay_WC_Gateway extends WC_Payment_Gateway {
 		$payment_id = isset( $res['id'] ) && is_string( $res['id'] ) && preg_match( '/^gp_[a-z0-9]{1,64}$/', $res['id'] ) ? $res['id'] : '';
 		$pay_url    = $this->payment_page_url( isset( $res['url'] ) ? $res['url'] : '' );
 		if ( '' === $payment_id || '' === $pay_url || ! self::matches_order( $res, $fields ) ) {
-			wc_add_notice( __( 'The crypto payment could not be created. Please try again or choose another method.', 'blokbay-crypto-gateway' ), 'error' );
 			if ( function_exists( 'wc_get_logger' ) ) {
 				$error = isset( $res['error'] ) && is_scalar( $res['error'] ) ? sanitize_text_field( (string) $res['error'] ) : 'error';
 				wc_get_logger()->warning( 'Blokbay: ' . $error, array( 'source' => 'blokbay' ) );
 			}
-			return array( 'result' => 'failure' );
+			return '';
 		}
 		$order->update_meta_data( self::META_ID, $payment_id );
 		$order->update_status( 'pending', __( 'Waiting for the crypto payment (Blokbay).', 'blokbay-crypto-gateway' ) );
 		$order->save();
-		return array(
-			'result'   => 'success',
-			'redirect' => $pay_url,
-		);
+		return $pay_url;
 	}
 
 	/**
@@ -535,7 +559,9 @@ class Blokbay_WC_Gateway extends WC_Payment_Gateway {
 			/* translators: 1: coin (USDT, USDC, ETH, BTC, SOL), 2: network, 3: transaction hash. */
 			$order->add_order_note( sprintf( __( 'Blokbay: paid in %1$s on %2$s. Transaction %3$s', 'blokbay-crypto-gateway' ), isset( $p['coin'] ) ? $p['coin'] : '', isset( $p['network'] ) ? $p['network'] : '', $tx ) );
 			$order->payment_complete( $tx );
-			update_option( self::PAID_COUNT_OPTION, (int) get_option( self::PAID_COUNT_OPTION, 0 ) + 1, false );
+			if ( ! $order->get_meta( self::TEST_ORDER_META ) ) {
+				update_option( self::PAID_COUNT_OPTION, (int) get_option( self::PAID_COUNT_OPTION, 0 ) + 1, false );
+			}
 			return array( 200, 'paid' );
 		}
 		if ( 'expired' === $status && $order->has_status( 'pending' ) ) {

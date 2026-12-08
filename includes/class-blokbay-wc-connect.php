@@ -42,6 +42,144 @@ final class Blokbay_WC_Connect {
 		add_action( 'admin_post_blokbay_wc_connect', array( __CLASS__, 'finish' ) );
 		add_action( 'admin_post_blokbay_wc_express', array( __CLASS__, 'express' ) );
 		add_action( 'admin_post_blokbay_wc_check', array( __CLASS__, 'check' ) );
+		add_action( 'admin_post_blokbay_wc_test_order', array( __CLASS__, 'test_order' ) );
+	}
+
+	/**
+	 * Address on blokbay.com (or the API address of the settings) for a link that the administrator clicks. It carries where it
+	 * comes from: ref=plugin-woocommerce, the plugin version and the screen (declared in the readme, "External services"). These
+	 * parameters are added only to links opened by a click: the plugin never calls blokbay.com by itself.
+	 *
+	 * @param string $path Path that starts with a slash, optionally with a #fragment.
+	 * @param string $from Screen of the link: settings, status, local, connected.
+	 * @return string
+	 */
+	public static function link( $path, $from = 'settings' ) {
+		return add_query_arg(
+			array(
+				'ref'  => 'plugin-woocommerce',
+				'v'    => BLOKBAY_WC_VERSION,
+				'from' => sanitize_key( $from ),
+			),
+			self::base_url() . $path
+		);
+	}
+
+	/**
+	 * Why this store cannot use the one-click connection: Blokbay must reach the store on a public https address to confirm
+	 * the connection and to send payment notifications. Local, private and non-https addresses (localhost, .local, .test, IP
+	 * addresses, http) cannot be reached. Only reads home_url(): no remote call. When the API address of the settings is itself
+	 * a local test server (development), nothing is blocked.
+	 *
+	 * @param string|null $url Store address (default: home_url()).
+	 * @return string Empty string for a public https store, otherwise "http", "ip" or "local".
+	 */
+	public static function local_site( $url = null ) {
+		$url = null === $url ? home_url() : (string) $url;
+		$api = strtolower( (string) wp_parse_url( self::base_url(), PHP_URL_HOST ) );
+		if ( in_array( $api, array( 'localhost', '127.0.0.1' ), true ) ) {
+			$reason = '';
+		} else {
+			$scheme = strtolower( (string) wp_parse_url( $url, PHP_URL_SCHEME ) );
+			$host   = strtolower( trim( (string) wp_parse_url( $url, PHP_URL_HOST ), '[]' ) );
+			$reason = '';
+			if ( '' === $host || 'localhost' === $host || ( false === strpos( $host, '.' ) && false === strpos( $host, ':' ) ) ) {
+				$reason = 'local';
+			} elseif ( filter_var( $host, FILTER_VALIDATE_IP ) ) {
+				$reason = 'ip';
+			} elseif ( preg_match( '/\.(localhost|local|test|example|invalid|internal|lan|home|corp|arpa)$/', $host ) ) {
+				$reason = 'local';
+			} elseif ( 'https' !== $scheme ) {
+				$reason = 'http';
+			}
+		}
+		/**
+		 * Filters the result of the local address check ("" means a public https store).
+		 *
+		 * @param string $reason Empty, "http", "ip" or "local".
+		 * @param string $url    Store address.
+		 */
+		return (string) apply_filters( 'blokbay_wc_local_site', $reason, $url );
+	}
+
+	/**
+	 * Address of "Create a test order" (nonce protected).
+	 *
+	 * @return string
+	 */
+	public static function test_order_url() {
+		return wp_nonce_url( admin_url( 'admin-post.php?action=blokbay_wc_test_order' ), self::NONCE );
+	}
+
+	/**
+	 * Amount of the test order in the store currency: a round amount worth at least 1 USD (the minimum of a Blokbay payment).
+	 *
+	 * @param string $currency Store currency.
+	 * @return string
+	 */
+	public static function test_amount( $currency ) {
+		$amounts = array(
+			'USD' => '1.00',
+			'EUR' => '1.00',
+			'GBP' => '1.00',
+			'CHF' => '1.00',
+			'CAD' => '1.50',
+			'AUD' => '1.60',
+			'SGD' => '1.40',
+			'HKD' => '8.00',
+			'AED' => '4.00',
+			'JPY' => '170',
+		);
+		$code    = strtoupper( (string) $currency );
+		return isset( $amounts[ $code ] ) ? $amounts[ $code ] : '1.00';
+	}
+
+	/**
+	 * "Create a test order": creates a WooCommerce order of about 1 USD with this payment method, creates its Blokbay payment
+	 * (POST /api/v1/payments, like a checkout) and opens the Blokbay payment page. It is a real payment: the administrator pays it
+	 * from a wallet and the order is marked as paid by the usual signed notification. Nothing is simulated.
+	 */
+	public static function test_order() {
+		self::require_capability();
+		check_admin_referer( self::NONCE );
+		$gateways = function_exists( 'WC' ) && WC()->payment_gateways() ? WC()->payment_gateways()->payment_gateways() : array();
+		$gateway  = isset( $gateways['blokbay'] ) ? $gateways['blokbay'] : null;
+		$currency = get_woocommerce_currency();
+		if ( ! $gateway instanceof Blokbay_WC_Gateway || '' === (string) $gateway->get_option( 'secret_key' ) || ! Blokbay_API::supported( $currency ) ) {
+			self::back( 'test_failed' );
+		}
+		$user  = wp_get_current_user();
+		$order = wc_create_order(
+			array(
+				'customer_id' => get_current_user_id(),
+				'created_via' => 'blokbay-test',
+			)
+		);
+		if ( is_wp_error( $order ) || ! $order ) {
+			self::back( 'test_failed' );
+		}
+		$amount = self::test_amount( $currency );
+		$fee    = new WC_Order_Item_Fee();
+		$fee->set_name( __( 'Blokbay test payment', 'blokbay-crypto-gateway' ) );
+		$fee->set_amount( $amount );
+		$fee->set_total( $amount );
+		$fee->set_tax_status( 'none' );
+		$order->add_item( $fee );
+		$order->set_currency( $currency );
+		$order->set_billing_email( $user && $user->exists() ? (string) $user->user_email : (string) get_option( 'admin_email' ) );
+		$order->set_payment_method( $gateway );
+		$order->update_meta_data( Blokbay_WC_Gateway::TEST_ORDER_META, 1 );
+		$order->calculate_totals( false );
+		$order->add_order_note( __( 'Test order created from the Blokbay settings: a real crypto payment of about 1 USD to your own wallet.', 'blokbay-crypto-gateway' ) );
+		$order->save();
+		$url = $gateway->start_payment( $order );
+		if ( '' === $url ) {
+			$order->update_status( 'cancelled', __( 'Blokbay: the test payment could not be created.', 'blokbay-crypto-gateway' ) );
+			self::back( 'test_failed' );
+		}
+		add_filter( 'allowed_redirect_hosts', array( __CLASS__, 'allow_blokbay_host' ) );
+		wp_safe_redirect( $url );
+		exit;
 	}
 
 	/**
@@ -216,6 +354,8 @@ final class Blokbay_WC_Connect {
 			'state'          => $state,
 			'code_challenge' => hash( 'sha256', $verifier ),
 			'lang'           => substr( (string) get_user_locale(), 0, 2 ),
+			'ref'            => 'plugin-woocommerce',
+			'v'              => BLOKBAY_WC_VERSION,
 		);
 		add_filter( 'allowed_redirect_hosts', array( __CLASS__, 'allow_blokbay_host' ) );
 		wp_safe_redirect( $base . '/connect?' . http_build_query( $query, '', '&', PHP_QUERY_RFC3986 ) );
@@ -414,7 +554,7 @@ final class Blokbay_WC_Connect {
 	 * @return string
 	 */
 	private static function blokbay_url( $path ) {
-		return self::base_url() . $path;
+		return self::link( $path, 'status' );
 	}
 
 	/**
@@ -505,27 +645,45 @@ final class Blokbay_WC_Connect {
 			/* translators: 1: amount, 2: currency, 3: date and time. */
 			$rows .= self::row( 'payment', true, sprintf( __( 'Last payment received: %1$s %2$s on %3$s.', 'blokbay-crypto-gateway' ), $paid['amount'], $paid['currency'], wp_date( $date, $when ) ) );
 		} else {
-			$rows .= self::row( 'payment', false, __( 'No payment received yet. Make a real test payment of 1 USD and watch it arrive in your wallet.', 'blokbay-crypto-gateway' ) );
+			$rows .= self::row( 'payment', false, __( 'No payment received yet. Create a test order and pay it: a real payment of about 1 USD that arrives in your wallet.', 'blokbay-crypto-gateway' ), __( 'Create a test order', 'blokbay-crypto-gateway' ), self::test_order_url() );
 		}
 		return self::panel( $rows, true );
 	}
 
 	/**
-	 * Wraps the rows of the status panel, with the "Check connection" button and the test payment button.
+	 * Wraps the rows of the status panel, with the "Check connection" button.
 	 *
 	 * @param string $rows   Rows (empty before the first check).
-	 * @param bool   $button True to show the test payment button.
+	 * @param bool   $button Not used any more (the test order has its own box).
 	 * @return string
 	 */
 	private static function panel( $rows, $button ) {
+		unset( $button );
 		$html  = '<div id="blokbay-status" style="background:#fff;border:1px solid #c3c4c7;padding:14px 20px;max-width:760px;margin:0 0 14px"><h3 style="margin:0 0 8px">' . esc_html__( 'Status', 'blokbay-crypto-gateway' ) . '</h3>';
 		$html .= $rows ? '<ul style="margin:0">' . $rows . '</ul>' : '';
 		$html .= '<p class="description" style="margin:8px 0 0">' . esc_html__( 'The plugin contacts blokbay.com only when you press a button: this one checks the saved keys and shows the status.', 'blokbay-crypto-gateway' ) . '</p>';
 		$html .= '<p style="margin:12px 0 0"><a class="button" id="blokbay-check-button" href="' . esc_url( self::check_url() ) . '">' . esc_html__( 'Check connection', 'blokbay-crypto-gateway' ) . '</a>';
-		if ( $button ) {
-			$html .= ' <a class="button" id="blokbay-test-payment" href="' . esc_url( self::blokbay_url( '/dashboard/gateway#first-pay' ) ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Make a 1 USD test payment', 'blokbay-crypto-gateway' ) . '</a>';
-		}
 		return $html . '</p></div>';
+	}
+
+	/**
+	 * Box "Try it with a real test order", shown once the store is connected.
+	 *
+	 * @return string HTML.
+	 */
+	public static function test_order_box() {
+		$currency = get_woocommerce_currency();
+		if ( ! Blokbay_API::supported( $currency ) ) {
+			return '';
+		}
+		$amount = self::test_amount( $currency ) . ' ' . strtoupper( $currency );
+		$html   = '<div id="blokbay-test-order" style="margin:16px 0 0;padding:14px 0 0;border-top:1px solid #f0f0f1">';
+		$html  .= '<h3 style="margin:0 0 6px">' . esc_html__( 'Try it with a real test order', 'blokbay-crypto-gateway' ) . '</h3>';
+		/* translators: %s: amount and currency of the test order, for example "1.00 USD". */
+		$html .= '<p>' . esc_html( sprintf( __( 'Creates a WooCommerce order of %s with this payment method and opens its Blokbay payment page. Pay it from your wallet, for example with USDC on Polygon or Base, where the network cost is a few cents.', 'blokbay-crypto-gateway' ), $amount ) ) . '</p>';
+		$html .= '<p class="description">' . esc_html__( 'It is a real payment, not a simulation: the amount goes to your own wallet minus the 1% fee, and the wallet that sends it pays the network cost. When the payment is confirmed, the order is marked as paid. You can delete the test order afterwards. If Test mode is on in your Blokbay dashboard, the payment page offers a simulated payment instead.', 'blokbay-crypto-gateway' ) . '</p>';
+		$html .= '<p><a class="button button-primary" id="blokbay-test-order-button" href="' . esc_url( self::test_order_url() ) . '">' . esc_html__( 'Create a test order', 'blokbay-crypto-gateway' ) . '</a></p>';
+		return $html . '</div>';
 	}
 
 	/**
@@ -546,6 +704,7 @@ final class Blokbay_WC_Connect {
 			'wallet'         => array( 'error', __( 'The wallet address is not valid: paste an EVM address (0x followed by 40 characters).', 'blokbay-crypto-gateway' ) ),
 			'email'          => array( 'error', __( 'Enter a valid email address.', 'blokbay-crypto-gateway' ) ),
 			'site'           => array( 'error', __( 'One-click activation needs a public https address for this store. Paste your API keys in the advanced settings instead.', 'blokbay-crypto-gateway' ) ),
+			'test_failed'    => array( 'error', __( 'The test order could not be created. Press "Check connection", then try again.', 'blokbay-crypto-gateway' ) ),
 		);
 		return isset( $messages[ $result ] ) ? $messages[ $result ] : null;
 	}
@@ -566,7 +725,7 @@ final class Blokbay_WC_Connect {
 		if ( $notice ) {
 			$html .= '<div class="notice notice-' . esc_attr( $notice[0] ) . ' inline" id="blokbay-connect-result" data-result="' . esc_attr( $result ) . '" style="margin:0 0 14px"><p>' . esc_html( $notice[1] ) . '</p></div>';
 		}
-		$button = '<a class="button button-primary button-hero" id="blokbay-connect-button" href="' . esc_url( self::start_url() ) . '" style="display:inline-flex;align-items:center;gap:10px">'
+		$connect = '<a class="button ' . ( empty( $status['express'] ) ? 'button-primary button-hero' : 'button-secondary' ) . '" id="blokbay-connect-button" href="' . esc_url( self::start_url() ) . '" style="display:inline-flex;align-items:center;gap:10px">'
 			. '<img src="' . esc_url( $logo ) . '" alt="" width="24" height="24" style="border-radius:4px">' . esc_html__( 'Connect with Blokbay', 'blokbay-crypto-gateway' ) . '</a>';
 		if ( $connected ) {
 			$info  = get_option( self::CONNECTED_OPTION );
@@ -576,25 +735,52 @@ final class Blokbay_WC_Connect {
 				/* translators: %s: email address of the Blokbay account. */
 				$html .= '<p id="blokbay-connect-account">' . esc_html( sprintf( __( 'Blokbay account: %s', 'blokbay-crypto-gateway' ), $email ) ) . '</p>';
 			}
-			$html .= '<p><a class="button" href="' . esc_url( self::blokbay_url( '/dashboard/gateway' ) ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Open the Blokbay dashboard', 'blokbay-crypto-gateway' ) . '</a> ';
+			$html .= '<p><a class="button" id="blokbay-dashboard-link" href="' . esc_url( self::link( '/dashboard/gateway', 'connected' ) ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Open the Blokbay dashboard', 'blokbay-crypto-gateway' ) . '</a> ';
 			$html .= '<a class="button" id="blokbay-reconnect-button" href="' . esc_url( self::start_url() ) . '">' . esc_html__( 'Connect again', 'blokbay-crypto-gateway' ) . '</a></p>';
-			return $html . '</div>';
+			return $html . self::test_order_box() . '</div>';
 		}
-		$html .= '<h3 style="margin:0 0 6px">' . esc_html__( 'Connect with Blokbay in one click', 'blokbay-crypto-gateway' ) . '</h3>';
-		$html .= '<p>' . esc_html__( 'Sign in to Blokbay (or create your account), confirm the wallet where you want to be paid and come back here: the keys and the payment notifications are set up for you. Nothing to copy.', 'blokbay-crypto-gateway' ) . '</p>';
-		$html .= '<p>' . $button . '</p>';
+		$local = self::local_site();
+		if ( '' !== $local ) {
+			return $html . self::local_box( $local ) . '</div>';
+		}
 		if ( ! empty( $status['express'] ) ) {
 			$user  = wp_get_current_user();
-			$html .= '<hr style="margin:18px 0"><h3 style="margin:0 0 6px">' . esc_html__( 'Or start with just a wallet', 'blokbay-crypto-gateway' ) . '</h3>';
-			$html .= '<p>' . esc_html__( 'Enter the wallet address where you want to be paid and your email. Payments work right away and go straight to that wallet; we create your Blokbay account and email you the link to your dashboard.', 'blokbay-crypto-gateway' ) . '</p>';
+			$html .= '<h3 style="margin:0 0 6px">' . esc_html__( 'Start with just a wallet', 'blokbay-crypto-gateway' ) . '</h3>';
+			$html .= '<p>' . esc_html__( 'The fastest way, without leaving WordPress: enter the wallet address where you want to be paid and your email. Payments work right away and go straight to that wallet; we create your Blokbay account and email you the link to your dashboard.', 'blokbay-crypto-gateway' ) . '</p>';
 			$html .= '<p><label for="blokbay-express-wallet"><strong>' . esc_html__( 'Wallet address (EVM: Ethereum, Polygon, BNB Chain, Base, Arbitrum)', 'blokbay-crypto-gateway' ) . '</strong></label><br>';
 			$html .= '<input type="text" class="regular-text code" id="blokbay-express-wallet" name="blokbay_wallet" form="blokbay-express-form" placeholder="0x..." maxlength="42" pattern="0x[0-9a-fA-F]{40}" autocomplete="off" spellcheck="false" style="width:100%;max-width:420px"></p>';
 			$html .= '<p><label for="blokbay-express-email"><strong>' . esc_html__( 'Email', 'blokbay-crypto-gateway' ) . '</strong></label><br>';
 			$html .= '<input type="email" class="regular-text" id="blokbay-express-email" name="blokbay_email" form="blokbay-express-form" value="' . esc_attr( $user && $user->exists() ? (string) $user->user_email : '' ) . '" autocomplete="email" style="width:100%;max-width:420px"></p>';
-			$html .= '<p><button type="submit" class="button button-secondary" id="blokbay-express-button" form="blokbay-express-form">' . esc_html__( 'Activate', 'blokbay-crypto-gateway' ) . '</button></p>';
-			$html .= '<p class="description">' . esc_html__( 'Only the public address: Blokbay never asks for private keys or recovery phrases. Already have a Blokbay account? Use "Connect with Blokbay".', 'blokbay-crypto-gateway' ) . '</p>';
-			$html .= '<p class="description" id="blokbay-no-wallet"><strong>' . esc_html__( 'No wallet yet? Create one in 2 minutes.', 'blokbay-crypto-gateway' ) . '</strong> ' . esc_html__( 'Do not use the deposit address of an exchange: use a wallet whose keys you hold.', 'blokbay-crypto-gateway' ) . ' <a href="' . esc_url( 'https://blokbay.com/guides/which-wallet-receive-crypto-payments-seller' ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Which wallet to choose', 'blokbay-crypto-gateway' ) . '</a></p>';
+			$html .= '<p><button type="submit" class="button button-primary button-hero" id="blokbay-express-button" form="blokbay-express-form">' . esc_html__( 'Activate', 'blokbay-crypto-gateway' ) . '</button></p>';
+			$html .= '<p class="description">' . esc_html__( 'Only the public address: Blokbay never asks for private keys or recovery phrases.', 'blokbay-crypto-gateway' ) . '</p>';
+			$html .= '<p class="description" id="blokbay-no-wallet"><strong>' . esc_html__( 'No wallet yet? Create one in 2 minutes.', 'blokbay-crypto-gateway' ) . '</strong> ' . esc_html__( 'Do not use the deposit address of an exchange: use a wallet whose keys you hold.', 'blokbay-crypto-gateway' ) . ' <a href="' . esc_url( self::link( '/guides/which-wallet-receive-crypto-payments-seller', 'settings' ) ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Which wallet to choose', 'blokbay-crypto-gateway' ) . '</a></p>';
+			$html .= '<hr style="margin:18px 0"><h3 style="margin:0 0 6px">' . esc_html__( 'Already have a Blokbay account?', 'blokbay-crypto-gateway' ) . '</h3>';
+			$html .= '<p>' . esc_html__( 'Connect with Blokbay: sign in, confirm the wallet where you want to be paid and come back here. The keys and the payment notifications are set up for you.', 'blokbay-crypto-gateway' ) . '</p>';
+			$html .= '<p>' . $connect . '</p>';
+			return $html . '</div>';
 		}
+		$html .= '<h3 style="margin:0 0 6px">' . esc_html__( 'Connect with Blokbay in one click', 'blokbay-crypto-gateway' ) . '</h3>';
+		$html .= '<p>' . esc_html__( 'Sign in to Blokbay (or create your account), confirm the wallet where you want to be paid and come back here: the keys and the payment notifications are set up for you. Nothing to copy.', 'blokbay-crypto-gateway' ) . '</p>';
+		$html .= '<p>' . $connect . '</p>';
+		return $html . '</div>';
+	}
+
+	/**
+	 * Message for a store on a local, private or non-https address: one-click connection cannot work there, so it says what to
+	 * do instead (keys by hand, or the live site).
+	 *
+	 * @param string $reason Answer of local_site().
+	 * @return string HTML.
+	 */
+	public static function local_box( $reason ) {
+		$host  = (string) wp_parse_url( home_url(), PHP_URL_HOST );
+		$html  = '<div id="blokbay-local-site" data-reason="' . esc_attr( $reason ) . '">';
+		$html .= '<h3 style="margin:0 0 6px">' . esc_html__( 'This store is on a local or test address', 'blokbay-crypto-gateway' ) . '</h3>';
+		/* translators: %s: host name of this store, for example "mystore.local". */
+		$html .= '<p>' . esc_html( sprintf( __( 'Blokbay cannot reach %s. One-click connection and "just a wallet" need a public https address, because Blokbay confirms the connection and sends payment notifications to the store.', 'blokbay-crypto-gateway' ), $host ? $host : home_url() ) ) . '</p>';
+		$html .= '<p>' . esc_html__( 'What you can do: paste your API keys in "Advanced settings" below. Customers can then pay, and an order is marked as paid when the customer comes back from the payment page. Or install the plugin on your live site (public, with https) and connect there in one click.', 'blokbay-crypto-gateway' ) . '</p>';
+		$html .= '<p><a class="button button-primary" id="blokbay-local-keys" href="' . esc_url( self::link( '/dashboard/gateway#keys', 'local' ) ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Get your API keys', 'blokbay-crypto-gateway' ) . '</a> ';
+		$html .= '<a class="button" href="#blokbay-advanced">' . esc_html__( 'Open Advanced settings', 'blokbay-crypto-gateway' ) . '</a></p>';
 		return $html . '</div>';
 	}
 
