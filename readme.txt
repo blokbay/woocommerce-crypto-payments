@@ -183,6 +183,10 @@ A real payment of about 1 USD also stays available: press "Create a test order" 
 
 Not in one click: Blokbay must reach the store on a public https address to confirm the connection and to send payment notifications. On localhost, .local, .test, private IP addresses or http the plugin tells you so and opens "Advanced settings", where you can paste your API keys. Orders are then marked as paid when the customer comes back from the payment page.
 
+= I used another crypto payment plugin that is no longer available. How do I switch? =
+
+Keep the old plugin active until your open orders are settled: match each pending order with the transfers received in your wallet and complete it by hand. Then set up this plugin with the same wallet address and pay a small test order. Step by step guides for stores moving from a crypto plugin that was closed: https://blokbay.com/crypto-payment-gateway#switch
+
 = Where do I get support? =
 
 Use the support forum of this plugin or write to mail@blokbay.com.
