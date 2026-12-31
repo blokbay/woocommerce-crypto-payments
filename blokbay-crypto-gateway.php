@@ -3,7 +3,7 @@
  * Plugin Name:          Blokbay – Decentralized Crypto Payment Gateway (USDT, USDC)
  * Plugin URI:           https://blokbay.com/crypto-payment-gateway
  * Description:          Decentralized Crypto Payment Gateway. Accept USDT, USDC, ETH, Bitcoin and SOL. Funds go from the buyer directly to your wallet. 1% per payment, no monthly fee.
- * Version:              1.4.0
+ * Version:              1.5.0
  * Requires at least:    6.6
  * Requires PHP:         7.4
  * Requires Plugins:     woocommerce
@@ -14,14 +14,14 @@
  * Text Domain:          blokbay-crypto-gateway
  * Domain Path:          /languages
  * WC requires at least: 9.0
- * WC tested up to:      11.3
+ * WC tested up to:      11.4
  *
  * @package Blokbay_Crypto_Gateway
  */
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'BLOKBAY_WC_VERSION', '1.4.0' );
+define( 'BLOKBAY_WC_VERSION', '1.5.0' );
 define( 'BLOKBAY_WC_FILE', __FILE__ );
 
 /**
@@ -54,15 +54,30 @@ function blokbay_wc_init() {
 	require_once __DIR__ . '/includes/class-blokbay-wc-gateway.php';
 	require_once __DIR__ . '/includes/class-blokbay-wc-connect.php';
 	add_filter( 'woocommerce_payment_gateways', 'blokbay_wc_add_gateway' );
+	require_once __DIR__ . '/includes/class-blokbay-wc-chat.php';
+	Blokbay_WC_Chat::init( __FILE__, BLOKBAY_WC_VERSION );
 	if ( is_admin() ) {
 		require_once __DIR__ . '/includes/class-blokbay-wc-admin.php';
 		require_once __DIR__ . '/includes/class-blokbay-wc-setup.php';
 		Blokbay_WC_Admin::init();
 		Blokbay_WC_Connect::init();
 		Blokbay_WC_Setup::init();
+		add_action( 'woocommerce_settings_checkout', 'blokbay_wc_chat_row', 20 );
 	}
 }
 add_action( 'plugins_loaded', 'blokbay_wc_init' );
+
+/**
+ * One line under the settings of the payment method, with the link to the settings of the optional chat button.
+ */
+function blokbay_wc_chat_row() {
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only check of the current screen.
+	$section = isset( $_GET['section'] ) ? sanitize_key( wp_unslash( $_GET['section'] ) ) : '';
+	if ( 'blokbay' !== $section || ! current_user_can( Blokbay_WC_Chat::CAPABILITY ) ) {
+		return;
+	}
+	echo '<p id="blokbay-chat-row"><strong>' . esc_html__( 'Chat button', 'blokbay-crypto-gateway' ) . ':</strong> ' . esc_html__( 'Give your customers a private way to write to you. It is optional and off until you turn it on.', 'blokbay-crypto-gateway' ) . ' <a href="' . esc_url( Blokbay_WC_Chat::settings_url() ) . '">' . esc_html__( 'Set up the chat button', 'blokbay-crypto-gateway' ) . '</a></p>';
+}
 
 /**
  * Adds the gateway to the WooCommerce list.

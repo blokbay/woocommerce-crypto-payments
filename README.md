@@ -29,8 +29,11 @@ Step-by-step installation guide (for store owners, installers and agencies, 16 l
 - `payment.expired` cancels a pending order. A payment that arrives after expiry is still applied (the funds are already in your wallet).
 - The amount must match the order total, otherwise the order gets a note and is not marked paid.
 
+## Optional chat button (since 1.5.0)
+Off by default. In **Settings > Blokbay Chat** write your @nickname and turn the button on: your store shows a plain link that opens an end-to-end encrypted chat with you on [Blokbay Chat](https://chat.blokbay.com/). You and your customers sign in with a crypto wallet such as MetaMask: no password, no email, no phone number. No script and no request from your site; never on the cart and checkout pages.
+
 ## Requirements
-WordPress 6.6+, WooCommerce 9.0+ (tested up to WordPress 7.1 and WooCommerce 11.3), PHP 7.4+, store currency USD, EUR, GBP, CHF, JPY, CAD, AUD, SGD, HKD, AED (converted to crypto at the current exchange rate). Classic checkout and checkout block, HPOS compatible.
+WordPress 6.6+, WooCommerce 9.0+ (tested up to WordPress 7.2 and WooCommerce 11.4), PHP 7.4+, store currency USD, EUR, GBP, CHF, JPY, CAD, AUD, SGD, HKD, AED (converted to crypto at the current exchange rate). Classic checkout and checkout block, HPOS compatible.
 
 ## Test mode
 

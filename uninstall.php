@@ -27,3 +27,6 @@ if ( is_multisite() ) {
 }
 delete_metadata( 'user', 0, 'blokbay_wc_review_dismissed', '', true );
 delete_metadata( 'user', 0, 'blokbay_wc_setup_dismissed', '', true );
+
+require_once __DIR__ . '/includes/class-blokbay-wc-chat.php';
+Blokbay_WC_Chat::uninstall( WP_UNINSTALL_PLUGIN );
